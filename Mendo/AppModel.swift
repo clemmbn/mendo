@@ -1,0 +1,204 @@
+// AppModel.swift
+// Purpose: the state shown by every view, and the only place that changes and saves tasks.
+// Constraint: windows and timers live elsewhere (AppDelegate), so this file has no AppKit code.
+import Foundation
+import MendoCore
+import Observation
+
+@MainActor
+@Observable
+final class AppModel {
+    private(set) var session: Session
+    private(set) var pendingTicks = PendingTicks()
+    /// Error shown at the bottom of the window until dismissed.
+    var message: String?
+
+    // Interface state shared between the window and its views.
+    var isShowingHistory = false
+    var draft = ""
+    var editDraft = ""
+    private(set) var editingID: UUID?
+    /// Increases each time the input field should take the keyboard focus.
+    private(set) var focusRequest = 0
+    /// Set when the window opens, from the size of its screen.
+    var maxListHeight: CGFloat = 400
+
+    /// Nil when the task file could be neither read nor set aside: saving would destroy it.
+    @ObservationIgnored private let store: TaskStore?
+
+    /// Loads the saved tasks and starts a new day if needed.
+    /// - Parameter store: where tasks are saved.
+    init(store: TaskStore) {
+        let now = Date()
+        let today = Workday(containing: now, calendar: .current)
+        do {
+            let loaded = try store.load(today: today, now: now)
+            self.store = store
+            session = loaded.session
+            if let copy = loaded.unreadableCopy {
+                message =
+                    "Your tasks could not be read. A copy was kept as \(copy.lastPathComponent)."
+            }
+        } catch {
+            Log.storage.error(
+                "Saving disabled: \(error.localizedDescription, privacy: .public)")
+            self.store = nil
+            session = Session(currentDay: today)
+            message = "Your tasks could not be read. Changes will not be saved."
+        }
+        startNewDayIfNeeded()
+    }
+
+    /// Open tasks, without those ticked during the last second.
+    var openCount: Int { session.tasks.count - pendingTicks.count }
+
+    /// The first task that is not already ticked.
+    var currentTask: TaskItem? { session.tasks.first { !pendingTicks.contains($0.id) } }
+
+    // MARK: Today's list
+
+    /// Adds the typed task and clears the field. Blank text is ignored.
+    func addDraft() {
+        guard let id = session.add(draft, now: Date()) else { return }
+        draft = ""
+        Log.tasks.info("Added \(id)")
+        save()
+    }
+
+    /// Ticks a task, or cancels the tick if it was made less than a second ago.
+    /// - Parameter id: the clicked task.
+    func toggleTick(_ id: UUID) {
+        commitEdit()
+        guard pendingTicks.toggle(id, now: Date()) else {
+            Log.tasks.info("Tick cancelled \(id)")
+            return
+        }
+        Log.tasks.info("Ticked \(id)")
+        Task {
+            // The small margin makes sure the deadline has passed when the task wakes up.
+            try? await Task.sleep(for: .seconds(PendingTicks.delay + 0.05))
+            finishTicked(now: Date())
+        }
+    }
+
+    /// Moves ticked tasks to history.
+    /// - Parameter now: tasks due by then are moved. Pass `.distantFuture` to move them all.
+    func finishTicked(now: Date) {
+        let due = pendingTicks.takeDue(now: now)
+        guard !due.isEmpty else { return }
+        for id in due { session.finish(id) }
+        Log.tasks.info("Finished \(due.count) tasks")
+        save()
+    }
+
+    /// Deletes a task permanently.
+    /// - Parameter id: the task to delete.
+    func delete(_ id: UUID) {
+        if editingID == id { cancelEdit() }
+        pendingTicks.remove(id)
+        session.delete(id)
+        Log.tasks.info("Deleted \(id)")
+        save()
+    }
+
+    /// Moves the dragged task. Not saved until `endMove`, to avoid a write per pointer movement.
+    /// - Parameters:
+    ///   - id: the dragged task.
+    ///   - index: its new position.
+    func move(_ id: UUID, to index: Int) { session.move(id, to: index) }
+
+    /// Saves the order once the drag ends.
+    func endMove() {
+        Log.tasks.info("Reordered")
+        save()
+    }
+
+    // MARK: Editing
+
+    /// Starts editing a task, after saving any other edit in progress.
+    /// - Parameter task: the clicked task.
+    func beginEdit(_ task: TaskItem) {
+        guard editingID != task.id else { return }
+        commitEdit()
+        editDraft = task.text
+        editingID = task.id
+    }
+
+    /// Saves the edit in progress, if any. Blank text keeps the original.
+    func commitEdit() {
+        guard let id = editingID else { return }
+        editingID = nil
+        session.edit(id, text: editDraft)
+        Log.tasks.info("Edited \(id)")
+        save()
+    }
+
+    /// Drops the edit in progress and returns to the input field.
+    func cancelEdit() {
+        editingID = nil
+        requestInputFocus()
+    }
+
+    /// Moves the keyboard focus to the input field.
+    func requestInputFocus() { focusRequest += 1 }
+
+    // MARK: History
+
+    /// Shows or hides the history.
+    func toggleHistory() {
+        commitEdit()
+        isShowingHistory.toggle()
+        if !isShowingHistory { requestInputFocus() }
+    }
+
+    /// Puts a history entry back at the bottom of today's list.
+    /// - Parameter id: the unchecked entry.
+    func restore(_ id: UUID) {
+        session.restore(id)
+        Log.tasks.info("Restored \(id)")
+        save()
+    }
+
+    /// Deletes a history entry permanently.
+    /// - Parameter id: the entry to delete.
+    func deleteFromHistory(_ id: UUID) {
+        session.deleteFromHistory(id)
+        Log.tasks.info("Deleted from history \(id)")
+        save()
+    }
+
+    // MARK: Day change and saving
+
+    /// Archives the remaining tasks if a new workday has started.
+    func startNewDayIfNeeded() {
+        let today = Workday(containing: Date(), calendar: .current)
+        guard today > session.currentDay else { return }
+        // Settle ticks and edits first, so they count for the day that just ended.
+        finishTicked(now: .distantFuture)
+        commitEdit()
+        let unfinished = session.tasks.count
+        session.rollOver(to: today)
+        Log.app.info("New day \(today.id, privacy: .public), \(unfinished) tasks unfinished")
+        save()
+    }
+
+    /// Settles everything in progress. Called when the window closes and when the app quits.
+    func settle() {
+        finishTicked(now: .distantFuture)
+        commitEdit()
+    }
+
+    /// Saves the session. On failure the change stays in memory and the next save retries it.
+    private func save() {
+        guard let store else { return }
+        do {
+            try store.save(session)
+            if message == Self.saveFailed { message = nil }
+        } catch {
+            Log.storage.error("Save failed: \(error.localizedDescription, privacy: .public)")
+            message = Self.saveFailed
+        }
+    }
+
+    private static let saveFailed = "Your last change could not be saved. Mendo will try again."
+}

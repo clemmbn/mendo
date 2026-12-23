@@ -1,0 +1,92 @@
+// TaskRow.swift
+// Purpose: one task on today's list: drag handle, checkbox, and text that a click makes editable.
+import MendoCore
+import SwiftUI
+
+struct TaskRow: View {
+    @Bindable var model: AppModel
+    let task: TaskItem
+    let isCurrent: Bool
+    /// Pointer position while the handle is dragged, in the "list" coordinate space.
+    let onDrag: (CGFloat) -> Void
+    let onDragEnd: () -> Void
+
+    @State private var isHovering = false
+    @State private var isDragging = false
+    @FocusState private var isEditFocused: Bool
+
+    private var isTicked: Bool { model.pendingTicks.contains(task.id) }
+    private var font: Font { isCurrent ? .system(size: 16, weight: .semibold) : .system(size: 13) }
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            handle
+            Checkbox(mark: isTicked ? .finished : .open) { model.toggleTick(task.id) }
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+            text
+        }
+        .padding(.vertical, 3)
+        .padding(.trailing, 12)
+        .contentShape(Rectangle())
+        .onHover { isHovering = $0 }
+        .contextMenu { Button("Delete", role: .destructive) { model.delete(task.id) } }
+    }
+
+    /// Six-dot handle. Always takes its space, so hovering never shifts the text.
+    private var handle: some View {
+        VStack(spacing: 2.5) {
+            ForEach(0..<3, id: \.self) { _ in
+                HStack(spacing: 2.5) {
+                    Circle().frame(width: 2.5, height: 2.5)
+                    Circle().frame(width: 2.5, height: 2.5)
+                }
+            }
+        }
+        .foregroundStyle(.secondary)
+        .frame(width: 18, height: 18)
+        .contentShape(Rectangle())
+        .opacity(isHovering || isDragging ? 1 : 0)
+        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+        .gesture(
+            DragGesture(minimumDistance: 2, coordinateSpace: .named("list"))
+                .onChanged {
+                    isDragging = true
+                    onDrag($0.location.y)
+                }
+                .onEnded { _ in
+                    isDragging = false
+                    onDragEnd()
+                }
+        )
+        .accessibilityLabel("Reorder")
+    }
+
+    /// The task's text, or a field in its place while editing.
+    @ViewBuilder private var text: some View {
+        if model.editingID == task.id {
+            TextField("Task", text: $model.editDraft, axis: .vertical)
+                .textFieldStyle(.plain)
+                .font(font)
+                .focused($isEditFocused)
+                .onAppear { isEditFocused = true }
+                // Handled here because Return could insert a line break in a multi-line field.
+                .onKeyPress(.return) {
+                    model.commitEdit()
+                    model.requestInputFocus()
+                    return .handled
+                }
+                .onChange(of: isEditFocused) { _, isFocused in
+                    // Only this row's edit: another row may already have started its own.
+                    if !isFocused, model.editingID == task.id { model.commitEdit() }
+                }
+        } else {
+            Text(task.text)
+                .font(font)
+                .strikethrough(isTicked)
+                .foregroundStyle(isTicked ? .secondary : .primary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture { model.beginEdit(task) }
+        }
+    }
+}
