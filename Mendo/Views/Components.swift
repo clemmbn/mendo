@@ -1,5 +1,5 @@
 // Components.swift
-// Purpose: small building blocks shared by the list, the history and the reminder bubble.
+// Purpose: small building blocks shared by the views.
 import AppKit
 import SwiftUI
 
@@ -72,4 +72,15 @@ struct PanelBackground: NSViewRepresentable {
 
     /// Nothing to update: the material follows light and dark mode by itself.
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
+}
+
+/// Puts the text cursor after the last character of the field that has the keyboard focus.
+/// macOS selects a field's whole text when it takes the focus, so the next key would erase it.
+@MainActor
+func moveCaretToEnd() {
+    // Deferred until AppKit has moved the focus and made its selection.
+    DispatchQueue.main.async {
+        guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
+        editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+    }
 }

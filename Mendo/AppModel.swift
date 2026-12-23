@@ -59,21 +59,29 @@ final class AppModel {
 
     /// Adds the typed task and clears the field. Blank text is ignored.
     func addDraft() {
+        // Just after 4:00 am the periodic check may not have run yet: without this, the new task
+        // would be archived with yesterday's.
+        startNewDayIfNeeded()
         guard let id = session.add(draft, now: Date()) else { return }
         draft = ""
-        Log.tasks.info("Added \(id)")
+        Log.tasks.info("Added \(id, privacy: .public)")
         save()
     }
 
-    /// Ticks a task, or cancels the tick if it was made less than a second ago.
+    /// Ticks a task, or undoes the tick. The reminder bubble can still show a task that has already
+    /// moved to history, in which case undoing brings it back to the list.
     /// - Parameter id: the clicked task.
     func toggleTick(_ id: UUID) {
         commitEdit()
-        guard pendingTicks.toggle(id, now: Date()) else {
-            Log.tasks.info("Tick cancelled \(id)")
+        guard session.tasks.contains(where: { $0.id == id }) else {
+            restore(id)
             return
         }
-        Log.tasks.info("Ticked \(id)")
+        guard pendingTicks.toggle(id, now: Date()) else {
+            Log.tasks.info("Tick cancelled \(id, privacy: .public)")
+            return
+        }
+        Log.tasks.info("Ticked \(id, privacy: .public)")
         Task {
             // The small margin makes sure the deadline has passed when the task wakes up.
             try? await Task.sleep(for: .seconds(PendingTicks.delay + 0.05))
@@ -86,6 +94,8 @@ final class AppModel {
     func finishTicked(now: Date) {
         let due = pendingTicks.takeDue(now: now)
         guard !due.isEmpty else { return }
+        // A ticked task can still be edited during its last second. Save that text before it leaves.
+        if let editingID, due.contains(editingID) { commitEdit() }
         for id in due { session.finish(id) }
         Log.tasks.info("Finished \(due.count) tasks")
         save()
@@ -97,7 +107,7 @@ final class AppModel {
         if editingID == id { cancelEdit() }
         pendingTicks.remove(id)
         session.delete(id)
-        Log.tasks.info("Deleted \(id)")
+        Log.tasks.info("Deleted \(id, privacy: .public)")
         save()
     }
 
@@ -129,7 +139,7 @@ final class AppModel {
         guard let id = editingID else { return }
         editingID = nil
         session.edit(id, text: editDraft)
-        Log.tasks.info("Edited \(id)")
+        Log.tasks.info("Edited \(id, privacy: .public)")
         save()
     }
 
@@ -154,8 +164,10 @@ final class AppModel {
     /// Puts a history entry back at the bottom of today's list.
     /// - Parameter id: the unchecked entry.
     func restore(_ id: UUID) {
+        // Same reason as in `addDraft`.
+        startNewDayIfNeeded()
         session.restore(id)
-        Log.tasks.info("Restored \(id)")
+        Log.tasks.info("Restored \(id, privacy: .public)")
         save()
     }
 
@@ -163,7 +175,7 @@ final class AppModel {
     /// - Parameter id: the entry to delete.
     func deleteFromHistory(_ id: UUID) {
         session.deleteFromHistory(id)
-        Log.tasks.info("Deleted from history \(id)")
+        Log.tasks.info("Deleted from history \(id, privacy: .public)")
         save()
     }
 

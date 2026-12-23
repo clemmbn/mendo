@@ -47,6 +47,7 @@ struct TaskListView: View {
             TextField("Add a task", text: $model.draft)
                 .textFieldStyle(.plain)
                 .focused($isInputFocused)
+                .onChange(of: isInputFocused) { _, isFocused in if isFocused { moveCaretToEnd() } }
                 .onSubmit {
                     model.addDraft()
                     // Submitting drops the focus. Take it back for the next task.

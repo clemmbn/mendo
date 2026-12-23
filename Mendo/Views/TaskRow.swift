@@ -43,9 +43,11 @@ struct TaskRow: View {
             }
         }
         .foregroundStyle(.secondary)
+        // Only the dots fade. An invisible view ignores the mouse, so the area around them must
+        // stay visible to SwiftUI for a quick grab to work.
+        .opacity(isHovering || isDragging ? 1 : 0)
         .frame(width: 18, height: 18)
         .contentShape(Rectangle())
-        .opacity(isHovering || isDragging ? 1 : 0)
         .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
         .gesture(
             DragGesture(minimumDistance: 2, coordinateSpace: .named("list"))
@@ -68,7 +70,9 @@ struct TaskRow: View {
                 .textFieldStyle(.plain)
                 .font(font)
                 .focused($isEditFocused)
-                .onAppear { isEditFocused = true }
+                // Deferred: the field is not in the window yet, so an immediate request is ignored
+                // and typing would go to the "Add a task" field.
+                .onAppear { Task { isEditFocused = true } }
                 // Handled here because Return could insert a line break in a multi-line field.
                 .onKeyPress(.return) {
                     model.commitEdit()
@@ -76,8 +80,12 @@ struct TaskRow: View {
                     return .handled
                 }
                 .onChange(of: isEditFocused) { _, isFocused in
-                    // Only this row's edit: another row may already have started its own.
-                    if !isFocused, model.editingID == task.id { model.commitEdit() }
+                    if isFocused {
+                        moveCaretToEnd()
+                    } else if model.editingID == task.id {
+                        // Only this row's edit: another row may already have started its own.
+                        model.commitEdit()
+                    }
                 }
         } else {
             Text(task.text)

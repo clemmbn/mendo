@@ -94,7 +94,7 @@ final class ReminderController {
         self.panel = panel
         lastReset = Date()
         scheduleHide()
-        Log.reminder.info("Shown for \(task.id)")
+        Log.reminder.info("Shown for \(task.id, privacy: .public)")
     }
 
     /// Hides the bubble after the display time, replacing any earlier schedule.
