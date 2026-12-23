@@ -1,8 +1,143 @@
 // MendoApp.swift
-// Purpose: placeholder entry point, so the project builds before the interface exists.
+// Purpose: app entry point. Creates the menu bar item, the windows and the periodic check.
+// Constraint: no Dock icon (LSUIElement in the build settings).
+import AppKit
+import KeyboardShortcuts
+import MendoCore
 import SwiftUI
 
 @main
 struct MendoApp: App {
-    var body: some Scene { Settings { EmptyView() } }
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
+    var body: some Scene {
+        // Also gives the app a standard main menu, without which copy, paste and undo
+        // would not work in text fields.
+        Settings { SettingsView() }
+    }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// How often the day change and the reminder are checked, in seconds.
+    private static let checkInterval: TimeInterval = 15
+
+    private let model = AppModel(store: TaskStore(fileURL: TaskStore.standardFileURL))
+    private var settingsWindow: NSWindow?
+
+    // Explicit types: these refer to each other, which the compiler cannot infer.
+    private lazy var mainPanel: MainPanelController = MainPanelController(model: model) { [weak self] in
+        self?.reminders.restartInterval()
+    }
+    private lazy var reminders: ReminderController = ReminderController(
+        model: model,
+        isWindowOpen: { [weak self] in self?.mainPanel.isOpen ?? false },
+        anchor: { [weak self] in self?.anchor(on: NSScreen.main) },
+        onOpen: { [weak self] in self?.open(on: NSScreen.main) })
+    private lazy var statusItem: StatusItemController = StatusItemController(
+        actions: .init(
+            toggle: { [weak self] in self?.toggle(on: Self.screenUnderPointer) },
+            openSettings: { [weak self] in self?.openSettings() },
+            togglePause: { [weak self] in self?.reminders.togglePause() },
+            isPaused: { [weak self] in self?.reminders.isPaused ?? false }))
+
+    /// Starts everything once the app has launched.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Log.app.info("Launched")
+        Preferences.registerDefaults()
+        LaunchAtLogin.apply(Preferences.launchAtLogin)
+        showCount()
+        KeyboardShortcuts.onKeyDown(for: .toggleMendo) { [weak self] in
+            Log.app.info("Shortcut pressed")
+            self?.toggle(on: NSScreen.main)
+        }
+        startChecks()
+    }
+
+    /// Saves anything in progress before quitting.
+    func applicationWillTerminate(_ notification: Notification) {
+        model.settle()
+        Log.app.info("Quitting")
+    }
+
+    /// Opening the app again, for example from Raycast, opens the window.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        open(on: NSScreen.main)
+        return false
+    }
+
+    /// Checks the day and the reminder regularly, and right after the Mac wakes.
+    private func startChecks() {
+        // One short timer rather than exact ones: timers stop during sleep, and this also covers
+        // clock and time zone changes. Each check only compares a few dates.
+        let timer = Timer.scheduledTimer(withTimeInterval: Self.checkInterval, repeats: true) {
+            [weak self] _ in MainActor.assumeIsolated { self?.check() }
+        }
+        timer.tolerance = 5
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                Log.app.info("Mac woke up")
+                self?.check()
+            }
+        }
+    }
+
+    /// Starts a new day if needed, then shows the reminder if it is due.
+    private func check() {
+        model.startNewDayIfNeeded()
+        reminders.check()
+    }
+
+    /// Keeps the menu bar count up to date.
+    private func showCount() {
+        // Observation reports a single change, so register again each time.
+        withObservationTracking {
+            statusItem.update(count: model.openCount)
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.showCount() }
+        }
+    }
+
+    /// Opens or closes the main window.
+    /// - Parameter screen: where to open it.
+    private func toggle(on screen: NSScreen?) {
+        if mainPanel.isOpen { mainPanel.close() } else { open(on: screen) }
+    }
+
+    /// Opens the main window with an up-to-date list.
+    /// - Parameter screen: where to open it.
+    private func open(on screen: NSScreen?) {
+        guard !mainPanel.isOpen, let anchor = anchor(on: screen) else { return }
+        model.startNewDayIfNeeded()
+        reminders.hide()
+        mainPanel.open(at: anchor)
+    }
+
+    /// Where panels hang on a screen, or nil if no screen is connected.
+    /// - Parameter screen: the wanted screen. The first one is used if it is nil.
+    private func anchor(on screen: NSScreen?) -> PanelAnchor? {
+        (screen ?? NSScreen.screens.first).map { statusItem.anchor(on: $0) }
+    }
+
+    /// The screen whose menu bar was just clicked.
+    private static var screenUnderPointer: NSScreen? {
+        NSScreen.screens.first { NSMouseInRect(NSEvent.mouseLocation, $0.frame, false) }
+    }
+
+    /// Shows the settings in a plain window. SwiftUI's own settings window opens behind other apps
+    /// when the app has no Dock icon.
+    private func openSettings() {
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            window.title = "Mendo Settings"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
 }
