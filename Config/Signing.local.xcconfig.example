@@ -1,0 +1,4 @@
+// Signing.local.xcconfig — your personal signing settings (git-ignored).
+// Copy this file to Config/Signing.local.xcconfig and set your Apple Team ID
+// (Xcode › Settings › Accounts, or developer.apple.com › Membership).
+DEVELOPMENT_TEAM = YOUR_TEAM_ID

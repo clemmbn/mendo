@@ -1,0 +1,13 @@
+// Signing.xcconfig
+// Purpose: base build settings for the Mendo app target that hold signing details.
+// The Team ID is personal, so it is NOT committed: it lives in Signing.local.xcconfig
+// (git-ignored). Copy Signing.local.xcconfig.example to Signing.local.xcconfig and put your
+// Team ID in it. Without that file the app still builds and signs "to run locally".
+//
+// Constraint: never set DEVELOPMENT_TEAM in Xcode's Signing & Capabilities tab, because Xcode
+// writes it into project.pbxproj, which overrides this file and gets committed.
+
+DEVELOPMENT_TEAM =
+
+// Optional include ("#include?" does not fail when the file is missing).
+#include? "Signing.local.xcconfig"

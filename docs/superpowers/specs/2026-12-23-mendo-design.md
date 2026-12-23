@@ -1,0 +1,133 @@
+# Mendo: design spec
+
+Date: 2026-12-23
+Status: design approved, spec awaiting review
+
+## Purpose
+
+Mendo is a macOS menu bar checklist for the current work session. It answers "what am I doing right now, and what is left today?" It starts clean every day, keeps a local history, and regularly reminds the user of the current task.
+
+It replaces a checklist kept in Raycast Notes, which is a large window detached from the menu bar, keeps finished tasks in place, and never reminds.
+
+Built for one user. It may later be published on GitHub under the MIT license.
+
+## Main window
+
+### Opening and closing
+
+- Opens from the menu bar icon or the global shortcut, just below the icon.
+- Floats above other apps, on every Space and over full-screen apps. Clicking another app does not close it.
+- Closes with the shortcut, a click on the icon, or Esc.
+- Always opens on today's list, with the input field focused.
+- If the icon is hidden (for example behind the notch), opens at the top right of the active screen.
+
+### Appearance
+
+- Fixed width of about 340 pt. Height follows the content up to about 60% of the screen, then the list scrolls.
+- Slightly transparent system material with rounded corners. Follows light and dark mode.
+- Checkboxes are rounded squares with an outline in the Mac's accent color.
+- The top task is the current one, shown larger and bolder than the others.
+
+### Tasks
+
+| Action | Result |
+|---|---|
+| Type in the input field, press Return | Adds the task at the bottom and keeps the field focused. Blank text is ignored. |
+| Click the checkbox | Fills it with the accent color, with a white check, and strikes the text through. After 1 second the task moves to history. |
+| Click the checkbox again within that second | Cancels the tick. |
+| Click the text | Edits it in place. Return or clicking elsewhere saves. Esc restores the original and leaves the window open. Saving blank text also restores the original. |
+| Hover a task | Shows a six-dot handle to the left of the checkbox. |
+| Drag the six-dot handle | Reorders the task. Dropping it at the top makes it the current task. |
+| Right-click | Offers Delete, which removes the task permanently without adding it to history. |
+
+- Space for the handle is always reserved, so hovering never shifts the text.
+- Only the handle starts a drag, so it cannot conflict with clicking the text to edit.
+- Tasks are single-line entries: pasted line breaks become spaces. Long text wraps.
+- Closing the window during the 1-second delay completes the tick immediately.
+
+## History
+
+- An icon at the top right opens history. A back icon in the same place returns to the list.
+- Tasks are grouped by day, newest first: Today, Yesterday, then dates.
+- Finished tasks show a filled accent-color checkbox with a check. Unfinished tasks show a grey checkbox with a cross. Both have grey, struck-through text.
+- Finished tasks belong to the day they were ticked. Unfinished tasks belong to the last day they were on the list.
+- Clicking either checkbox moves the task to the bottom of today's list and removes it from history.
+- Right-click offers Delete.
+- History is kept until the user deletes it.
+
+## Day change
+
+- A day runs from 4:00 am to 3:59 am, local time.
+- At the change, every remaining task moves to history as unfinished, under the day that just ended.
+- The check runs at 4:00 am, at launch, when the Mac wakes, and when the window opens.
+- If several days passed, tasks go under the last day Mendo was active. Empty days are not shown.
+
+## Reminders
+
+- By default, a small bubble appears below the menu bar icon every 15 minutes for about 5 seconds.
+- It shows the current task and its checkbox. Ticking works as in the main list. Clicking elsewhere on the bubble opens the main window.
+- It never takes keyboard focus. Hovering keeps it visible.
+- The interval restarts whenever the bubble is shown or the main window closes.
+- It is skipped when the window is open, the list is empty, reminders are paused, the screen is locked, or there has been no input for 5 minutes.
+- Interval choices: 5, 10, 15, 30 or 60 minutes, or off.
+
+Accepted limitation: the bubble does not follow Focus modes and may be visible while sharing the screen. The user can pause it first.
+
+## Menu bar and settings
+
+- The menu bar shows an icon and the number of open tasks, or only the icon at zero.
+- Right-clicking the icon offers: Pause reminders for 1 hour (or Resume reminders), Settings, Quit.
+- Settings contains only:
+  - Global shortcut, ⌃⌥M by default
+  - Reminder interval, 15 minutes by default
+  - Launch at login, on by default
+- There is no Dock icon.
+
+## Architecture
+
+Native Swift app for macOS 14 or later: SwiftUI views inside AppKit panels. `MenuBarExtra` was rejected because it gives poor control over opening from a shortcut and staying open.
+
+| Unit | Responsibility | Depends on |
+|---|---|---|
+| `MendoCore` (local Swift package) | Tasks, ordering, history, day change, reminder decisions. No interface code. The current time is passed in, so rules can be tested. | Foundation |
+| Task store (in `MendoCore`) | Loads and saves the JSON file | Foundation |
+| App controller | Connects the rules to timers, wake events and windows | `MendoCore` |
+| Menu bar item and panels | Icon, count, main window, reminder bubble | AppKit |
+| Views | List, history, bubble, settings | SwiftUI |
+
+The only external dependency is [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), for the global shortcut and the control that changes it.
+
+### Data
+
+Tasks are stored in `~/Library/Application Support/Mendo/tasks.json`:
+
+- the current day
+- an ordered list of open tasks: id, text, creation date
+- history entries: id, text, creation date, day, and state (finished or unfinished)
+
+Settings are stored in UserDefaults. Every change is saved at once with an atomic write, so a crash cannot leave a half-written file. Nothing leaves the Mac.
+
+### Errors
+
+- **Unreadable file:** Mendo renames it with a timestamp, starts with an empty list, and shows a message naming the saved copy.
+- **Failed save:** the change stays in memory, the window shows a message, and Mendo tries again at the next change.
+- **Shortcut unavailable:** the icon still opens Mendo, and the shortcut can be changed in Settings.
+
+### Logging
+
+Unified logging covers launch, load and save, day changes, task actions, shown or skipped reminders with the reason, and errors. Logs contain ids and counts, never task text.
+
+## Testing
+
+Automated tests on `MendoCore`:
+
+- add, edit, reorder, tick, cancel a tick, delete, restore
+- day change: before and after 4:00 am, after several days away, across a daylight saving change
+- reminders: each reason to skip, and interval restarts
+- storage: save and reload, missing file, unreadable file
+
+Checked by hand in the running app: floating over full-screen apps, focus, dragging by the handle, clicking to edit, light and dark mode, accent color changes, and multiple displays.
+
+## Out of scope for v1
+
+Sync, accounts, projects, due dates, tags, multiple lists, history search, Focus integration, and signed public releases.
