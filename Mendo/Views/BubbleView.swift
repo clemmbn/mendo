@@ -19,12 +19,11 @@ struct BubbleView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Checkbox(mark: isTicked ? .finished : .open) { model.toggleTick(task.id) }
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-            Text(task.text)
-                .font(.system(size: 14, weight: .semibold))
-                .strikethrough(isTicked)
-                .foregroundStyle(isTicked ? .secondary : .primary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            TaskText(
+                text: task.text, font: .system(size: 14, weight: .semibold), isTicked: isTicked
+            )
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)

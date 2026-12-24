@@ -30,13 +30,26 @@ import Testing
         #expect(session("one\r\n two \n").tasks.map(\.text) == ["one two"])
     }
 
-    @Test func editsButKeepsTheOriginalWhenBlank() {
-        var session = session("A")
+    @Test func editsAndDeletesWhenBlank() {
+        var session = session("A", "B")
         let id = session.tasks[0].id
-        session.edit(id, text: " ")
-        #expect(session.tasks[0].text == "A")
         session.edit(id, text: "A2")
-        #expect(session.tasks[0].text == "A2")
+        #expect(session.tasks.map(\.text) == ["A2", "B"])
+        session.edit(id, text: " ")
+        #expect(session.tasks.map(\.text) == ["B"])
+        // Deleted on purpose, so it must not look like finished or unfinished work.
+        #expect(session.history.isEmpty)
+    }
+
+    @Test func findsTheTasksAboveAndBelow() {
+        let session = session("A", "B")
+        let (a, b) = (session.tasks[0].id, session.tasks[1].id)
+        #expect(session.task(above: b)?.text == "A")
+        #expect(session.task(above: a) == nil)
+        #expect(session.task(below: a)?.text == "B")
+        #expect(session.task(below: b) == nil)
+        // No id stands for the input field, which sits below the last task.
+        #expect(session.task(above: nil)?.text == "B")
     }
 
     @Test func movesInBothDirectionsAndClamps() {

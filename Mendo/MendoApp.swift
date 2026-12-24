@@ -51,6 +51,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Log.app.info("Shortcut pressed")
             self?.toggle(on: NSScreen.main)
         }
+        // The key code is a physical position, which is what matters when a shortcut stays silent.
+        let shortcut = KeyboardShortcuts.getShortcut(for: .toggleMendo)
+        Log.app.info("Shortcut key code \(shortcut?.carbonKeyCode ?? -1)")
         startChecks()
     }
 

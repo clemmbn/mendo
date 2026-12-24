@@ -26,7 +26,7 @@ Built for one user. It may later be published on GitHub under the MIT license.
 - Fixed width of about 340 pt. Height follows the content up to about 60% of the screen, then the list scrolls.
 - Slightly transparent system material with rounded corners. Follows light and dark mode.
 - Checkboxes are rounded squares with an outline in the Mac's accent color.
-- The top task is the current one, shown larger and bolder than the others.
+- The top task is the current one, shown larger and bolder than the others, with a divider below it when other tasks follow.
 
 ### Tasks
 
@@ -35,7 +35,8 @@ Built for one user. It may later be published on GitHub under the MIT license.
 | Type in the input field, press Return | Adds the task at the bottom and keeps the field focused. Blank text is ignored. |
 | Click the checkbox | Fills it with the accent color, with a white check, and strikes the text through. After 1 second the task moves to history. |
 | Click the checkbox again within that second | Cancels the tick. |
-| Click the text | Edits it in place. Return or clicking elsewhere saves. Esc restores the original and leaves the window open. Saving blank text also restores the original. |
+| Click the text | Edits it in place. Return or clicking elsewhere saves. Esc restores the original and leaves the window open. Saving blank text deletes the task, and so does Backspace once the text is empty. |
+| Press ↑ or ↓ in a text field | Moves to the task above or below. The input field for new tasks sits below the last task. In wrapped text, the arrows go through its lines first. |
 | Hover a task | Shows a six-dot handle to the left of the checkbox. |
 | Drag the six-dot handle | Reorders the task. Dropping it at the top makes it the current task. |
 | Right-click | Offers Delete, which removes the task permanently without adding it to history. |
@@ -78,7 +79,7 @@ Accepted limitation: the bubble does not follow Focus modes and may be visible w
 - The menu bar shows an icon and the number of open tasks, or only the icon at zero.
 - Right-clicking the icon offers: Pause reminders for 1 hour (or Resume reminders), Settings, Quit.
 - Settings contains only:
-  - Global shortcut, ⌃⌥M by default
+  - Global shortcut, ⌃⌥M by default, using the key that types M on the current keyboard layout
   - Reminder interval, 15 minutes by default
   - Launch at login, on by default
 - There is no Dock icon.

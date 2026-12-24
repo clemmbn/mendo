@@ -79,6 +79,18 @@ struct TaskRow: View {
                     model.requestInputFocus()
                     return .handled
                 }
+                .onArrowsLeavingText(
+                    up: { model.editAbove() },
+                    down: {
+                        model.editBelow()
+                        return true
+                    }
+                )
+                // Backspace in an emptied task removes it. Both codes, because macOS sends the
+                // second one while SwiftUI's constant is the first.
+                .onKeyPress(keys: [.delete, "\u{7F}"]) { _ in
+                    model.deleteEmptiedTask() ? .handled : .ignored
+                }
                 .onChange(of: isEditFocused) { _, isFocused in
                     if isFocused {
                         moveCaretToEnd()
@@ -88,10 +100,7 @@ struct TaskRow: View {
                     }
                 }
         } else {
-            Text(task.text)
-                .font(font)
-                .strikethrough(isTicked)
-                .foregroundStyle(isTicked ? .secondary : .primary)
+            TaskText(text: task.text, font: font, isTicked: isTicked)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { model.beginEdit(task) }

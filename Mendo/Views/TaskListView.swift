@@ -21,22 +21,69 @@ struct TaskListView: View {
     }
 
     private var rows: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ForEach(model.session.tasks) { task in
-                TaskRow(
-                    model: model, task: task, isCurrent: task.id == model.session.currentTask?.id,
-                    onDrag: { drag(task.id, pointerY: $0) },
-                    onDragEnd: { model.endMove() }
-                )
-                .onGeometryChange(for: CGRect.self) {
-                    $0.frame(in: .named("list"))
-                } action: {
-                    rowFrames[task.id] = $0
+        ScrollViewReader { scroll in
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(items) { item in
+                    Group {
+                        switch item {
+                        case .task(let task): row(task)
+                        case .divider: divider
+                        }
+                    }
+                    // Faster than the rows' movement, so a leaving task is gone before the next
+                    // one takes its place.
+                    .transition(.opacity.animation(.easeOut(duration: 0.15)))
                 }
             }
+            .coordinateSpace(.named("list"))
+            .animation(Motion.list, value: model.session.tasks.map(\.id))
+            // The arrow keys can reach a task that is scrolled out of sight.
+            .onChange(of: model.editingID) { _, id in if let id { scroll.scrollTo(id.uuidString) } }
         }
-        .coordinateSpace(.named("list"))
-        .animation(.snappy(duration: 0.2), value: model.session.tasks.map(\.id))
+    }
+
+    /// What the list shows, from top to bottom.
+    private enum Item: Identifiable {
+        case task(TaskItem)
+        case divider
+
+        var id: String {
+            switch self {
+            case .task(let task): task.id.uuidString
+            case .divider: "divider"
+            }
+        }
+    }
+
+    /// The tasks, with a divider under the current one when others follow. The divider is an item
+    /// of its own so that it stays in place while tasks move past it.
+    private var items: [Item] {
+        var items = model.session.tasks.map(Item.task)
+        if items.count > 1 { items.insert(.divider, at: 1) }
+        return items
+    }
+
+    /// One task, measured for dragging.
+    /// - Parameter task: the task to show.
+    private func row(_ task: TaskItem) -> some View {
+        TaskRow(
+            model: model, task: task, isCurrent: task.id == model.session.currentTask?.id,
+            onDrag: { drag(task.id, pointerY: $0) },
+            onDragEnd: { model.endMove() }
+        )
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .named("list"))
+        } action: {
+            rowFrames[task.id] = $0
+        }
+    }
+
+    private var divider: some View {
+        Divider()
+            .padding(.vertical, 6)
+            // Starts at the checkboxes and ends at the window's margin.
+            .padding(.leading, 25)
+            .padding(.trailing, 14)
     }
 
     private var input: some View {
@@ -47,6 +94,7 @@ struct TaskListView: View {
             TextField("Add a task", text: $model.draft)
                 .textFieldStyle(.plain)
                 .focused($isInputFocused)
+                .onArrowsLeavingText(up: { model.editAbove() }, down: { false })
                 .onChange(of: isInputFocused) { _, isFocused in if isFocused { moveCaretToEnd() } }
                 .onSubmit {
                     model.addDraft()
@@ -85,11 +133,16 @@ struct FittingScrollView<Content: View>: View {
         ScrollView {
             content.onGeometryChange(for: CGFloat.self) {
                 $0.size.height
-            } action: {
-                contentHeight = $0
+            } action: { height in
+                // The window follows this height, so it shrinks and grows along with the rows.
+                // The first measure is not a change: the window must open at its final size.
+                withAnimation(contentHeight == 0 ? nil : Motion.list) { contentHeight = height }
             }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // While the height is animating, the content is briefly taller than its frame. A scroll bar
+        // would flash and take some width, which wraps long tasks differently for an instant.
+        .scrollIndicators(contentHeight > maxHeight ? .automatic : .never)
         .frame(height: min(contentHeight, maxHeight))
     }
 }

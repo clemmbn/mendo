@@ -4,10 +4,13 @@ import SwiftUI
 
 struct MainView: View {
     let model: AppModel
-    /// Reports the content's height so the window can follow it.
+    /// Reports the height the window must have, on every frame while it is changing.
     let onHeightChange: (CGFloat) -> Void
 
     static let width: CGFloat = 340
+
+    /// The content's height, animated when it changes. 0 until the first measure.
+    @State private var height: CGFloat = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -20,21 +23,26 @@ struct MainView: View {
             if let message = model.message { errorBar(message) }
         }
         .frame(width: Self.width)
-        // Behind the content: clicking an empty area saves the edit in progress.
+        .fixedSize(horizontal: false, vertical: true)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: { newHeight in
+            // Nobody sees a closed window, and it must open at its final size.
+            let isVisibleChange = height > 0 && model.isWindowOpen
+            withAnimation(isVisibleChange ? Motion.list : nil) { height = newHeight }
+        }
+        .modifier(HeightReporter(height: height, report: onHeightChange))
+        // While growing, the content is taller than the window. The minimum lets it overflow at
+        // the bottom. Without it, SwiftUI would center it and the header would jump.
+        .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+        // Fills the window rather than the content, so its rounded corners always match the
+        // window's edge. Clicking an empty area saves the edit in progress.
         .background {
             PanelBackground().onTapGesture {
                 model.commitEdit()
                 model.requestInputFocus()
             }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.height
-        } action: {
-            onHeightChange($0)
-        }
-        // The window is resized after the content, so keep the content at the top meanwhile.
-        .frame(maxHeight: .infinity, alignment: .top)
     }
 
     private var header: some View {
@@ -70,5 +78,22 @@ struct MainView: View {
         .font(.system(size: 11))
         .padding(.horizontal, 14)
         .padding(.bottom, 10)
+    }
+}
+
+/// Reports each step of an animated height. Measuring the view is not enough: SwiftUI only gives
+/// the final height, so the window would jump there while the rows are still moving.
+private struct HeightReporter: ViewModifier, Animatable {
+    var height: CGFloat
+    let report: (CGFloat) -> Void
+
+    /// Set by SwiftUI to every value between the old and the new height.
+    var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: height, initial: true) { _, height in report(height) }
     }
 }

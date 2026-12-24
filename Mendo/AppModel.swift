@@ -14,6 +14,7 @@ final class AppModel {
     var message: String?
 
     // Interface state shared between the window and its views.
+    var isWindowOpen = false
     var isShowingHistory = false
     var draft = ""
     var editDraft = ""
@@ -95,7 +96,11 @@ final class AppModel {
         let due = pendingTicks.takeDue(now: now)
         guard !due.isEmpty else { return }
         // A ticked task can still be edited during its last second. Save that text before it leaves.
-        if let editingID, due.contains(editingID) { commitEdit() }
+        if let editingID, due.contains(editingID) {
+            commitEdit()
+            // Its field is about to disappear, so the keyboard needs somewhere to go.
+            requestInputFocus()
+        }
         for id in due { session.finish(id) }
         Log.tasks.info("Finished \(due.count) tasks")
         save()
@@ -134,13 +139,46 @@ final class AppModel {
         editingID = task.id
     }
 
-    /// Saves the edit in progress, if any. Blank text keeps the original.
+    /// Saves the edit in progress, if any. Blank text deletes the task.
     func commitEdit() {
         guard let id = editingID else { return }
         editingID = nil
+        guard Session.cleaned(editDraft) != nil else {
+            delete(id)
+            return
+        }
         session.edit(id, text: editDraft)
         Log.tasks.info("Edited \(id, privacy: .public)")
         save()
+    }
+
+    /// Moves the text cursor up: from the input field to the last task, or to the task above.
+    /// - Returns: false if there is no task above.
+    @discardableResult
+    func editAbove() -> Bool {
+        guard let task = session.task(above: editingID) else { return false }
+        beginEdit(task)
+        return true
+    }
+
+    /// Moves the text cursor down: to the task below, or from the last task to the input field.
+    func editBelow() {
+        guard let editingID else { return }
+        if let task = session.task(below: editingID) {
+            beginEdit(task)
+            return
+        }
+        commitEdit()
+        requestInputFocus()
+    }
+
+    /// Deletes the edited task if its text is already empty, then moves to its neighbour.
+    /// - Returns: false if there is still text, so the key press deletes a character as usual.
+    func deleteEmptiedTask() -> Bool {
+        guard editingID != nil, editDraft.isEmpty else { return false }
+        // Moving away saves the edit, and saving blank text deletes the task.
+        if !editAbove() { editBelow() }
+        return true
     }
 
     /// Drops the edit in progress and returns to the input field.

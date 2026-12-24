@@ -20,14 +20,13 @@ final class MainPanelController: NSObject, NSWindowDelegate {
         self.onClose = onClose
     }
 
-    private(set) var isOpen = false
+    var isOpen: Bool { model.isWindowOpen }
 
     /// Opens the window on today's list, ready to type.
     /// - Parameter anchor: where to hang it.
     func open(at anchor: PanelAnchor) {
         self.anchor = anchor
-        isOpen = true
-        model.isShowingHistory = false
+        model.isWindowOpen = true
         // The window may take 60% of the screen. The rest of its content needs about 90 points.
         model.maxListHeight = anchor.screen.visibleFrame.height * 0.6 - 90
         panel.place(size: CGSize(width: MainView.width, height: contentHeight), below: anchor)
@@ -39,9 +38,11 @@ final class MainPanelController: NSObject, NSWindowDelegate {
     /// Closes the window after saving anything in progress.
     func close() {
         guard isOpen else { return }
-        isOpen = false
+        model.isWindowOpen = false
         model.settle()
         panel.orderOut(nil)
+        // Now rather than on opening, so the window already has the list's height by then.
+        model.isShowingHistory = false
         Log.app.info("Window closed")
         onClose()
     }
@@ -64,8 +65,8 @@ final class MainPanelController: NSObject, NSWindowDelegate {
         return panel
     }
 
-    /// Follows the content's height.
-    /// - Parameter height: the content's new height.
+    /// Follows the content's height. Called on every frame while it is animating.
+    /// - Parameter height: the height the window must have now.
     private func resize(to height: CGFloat) {
         guard height > 0 else { return }
         // Remember it even when closed: an unchanged height is not reported again on opening.

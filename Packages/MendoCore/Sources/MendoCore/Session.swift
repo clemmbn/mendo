@@ -77,13 +77,34 @@ public struct Session: Codable, Equatable, Sendable {
         return task.id
     }
 
-    /// Replaces a task's text. Blank text or an unknown id leaves the task unchanged.
+    /// Replaces a task's text, or deletes the task if the text is blank. Unknown ids are ignored.
     /// - Parameters:
     ///   - id: the task to edit.
     ///   - text: raw input.
     public mutating func edit(_ id: UUID, text: String) {
-        guard let text = Self.cleaned(text), let index = index(of: id) else { return }
+        guard let index = index(of: id) else { return }
+        guard let text = Self.cleaned(text) else {
+            tasks.remove(at: index)
+            return
+        }
         tasks[index].text = text
+    }
+
+    /// The task just above another one.
+    /// - Parameter id: the task to start from, or nil for the input field below the list.
+    /// - Returns: nil at the top of the list or if the id is unknown.
+    public func task(above id: UUID?) -> TaskItem? {
+        guard let id else { return tasks.last }
+        guard let index = index(of: id), index > 0 else { return nil }
+        return tasks[index - 1]
+    }
+
+    /// The task just below another one.
+    /// - Parameter id: the task to start from.
+    /// - Returns: nil for the last task or if the id is unknown.
+    public func task(below id: UUID) -> TaskItem? {
+        guard let index = index(of: id), index + 1 < tasks.count else { return nil }
+        return tasks[index + 1]
     }
 
     /// Moves a task to a new position.
