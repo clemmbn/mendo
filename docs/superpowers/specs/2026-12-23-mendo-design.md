@@ -82,6 +82,7 @@ Accepted limitation: the bubble does not follow Focus modes and may be visible w
   - Global shortcut, ⌃⌥M by default, using the key that types M on the current keyboard layout
   - Reminder interval, 15 minutes by default
   - Launch at login, on by default
+  - Backup folder, off by default
 - There is no Dock icon.
 
 ## Architecture
@@ -106,12 +107,22 @@ Tasks are stored in `~/Library/Application Support/Mendo/tasks.json`:
 - an ordered list of open tasks: id, text, creation date
 - history entries: id, text, creation date, day, and state (finished or unfinished)
 
-Settings are stored in UserDefaults. Every change is saved at once with an atomic write, so a crash cannot leave a half-written file. Nothing leaves the Mac.
+Settings are stored in UserDefaults. Every change is saved at once with an atomic write, so a crash cannot leave a half-written file. Nothing leaves the Mac, unless the user chooses a synced backup folder.
+
+### Backups
+
+- The user chooses a folder in Settings. The picker opens in iCloud Drive.
+- Every change also saves a copy there, in the same format as the task file: `Mendo 2026-12-24.json`, one per day. The latest 30 are kept.
+- The task file itself stays local, so Mendo never waits for iCloud and a sync conflict cannot damage it.
+- Mendo only replaces or deletes files named like its own backups.
+- When the task file is missing or unreadable at launch, today's backup is first renamed `Mendo 2026-12-24 kept <timestamp>.json`, so the empty list cannot replace it. Mendo never deletes these.
+- Restoring is manual: quit Mendo and copy a backup over `tasks.json`.
 
 ### Errors
 
 - **Unreadable file:** Mendo renames it with a timestamp, starts with an empty list, and shows a message naming the saved copy.
 - **Failed save:** the change stays in memory, the window shows a message, and Mendo tries again at the next change.
+- **Failed backup:** Settings shows a message, and Mendo tries again at the next change. The task file is not affected.
 - **Shortcut unavailable:** the icon still opens Mendo, and the shortcut can be changed in Settings.
 
 ### Logging
@@ -126,6 +137,7 @@ Automated tests on `MendoCore`:
 - day change: before and after 4:00 am, after several days away, across a daylight saving change
 - reminders: each reason to skip, and interval restarts
 - storage: save and reload, missing file, unreadable file
+- backups: one file per day, old ones deleted, other files untouched, a kept backup never replaced, missing folder
 
 Checked by hand in the running app: floating over full-screen apps, focus, dragging by the handle, clicking to edit, light and dark mode, accent color changes, and multiple displays.
 

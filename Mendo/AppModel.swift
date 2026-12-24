@@ -26,16 +26,23 @@ final class AppModel {
 
     /// Nil when the task file could be neither read nor set aside: saving would destroy it.
     @ObservationIgnored private let store: TaskStore?
+    /// Copies of the tasks in the folder chosen in Settings.
+    let backups: BackupController
 
     /// Loads the saved tasks and starts a new day if needed.
-    /// - Parameter store: where tasks are saved.
-    init(store: TaskStore) {
+    /// - Parameters:
+    ///   - store: where tasks are saved.
+    ///   - backups: receives a copy of every saved change.
+    init(store: TaskStore, backups: BackupController) {
+        self.backups = backups
         let now = Date()
         let today = Workday(containing: now, calendar: .current)
         do {
             let loaded = try store.load(today: today, now: now)
             self.store = store
             session = loaded.session
+            // The list starts empty although today may already have a good backup.
+            if loaded.isNew { backups.keep(today) }
             if let copy = loaded.unreadableCopy {
                 message =
                     "Your tasks could not be read. A copy was kept as \(copy.lastPathComponent)."
@@ -238,9 +245,26 @@ final class AppModel {
         commitEdit()
     }
 
+    /// Changes the backup folder and makes a first backup there at once, so that a folder that
+    /// does not work shows immediately in Settings.
+    /// - Parameter folder: the new folder, or nil to turn backups off.
+    func backUp(to folder: URL?) {
+        backups.use(folder)
+        backUp()
+    }
+
+    /// Backs up the session, unless the task file could not be read: the list is then empty, and
+    /// must not replace a good backup.
+    private func backUp() {
+        guard store != nil else { return }
+        backups.save(session)
+    }
+
     /// Saves the session. On failure the change stays in memory and the next save retries it.
     private func save() {
         guard let store else { return }
+        // Independent of the result below: if the task file cannot be written, a backup helps more.
+        backUp()
         do {
             try store.save(session)
             if message == Self.saveFailed { message = nil }

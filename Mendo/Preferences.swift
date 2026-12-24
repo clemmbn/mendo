@@ -1,5 +1,5 @@
 // Preferences.swift
-// Purpose: the three user settings: global shortcut, reminder interval, launch at login.
+// Purpose: the user settings: global shortcut, reminder interval, launch at login, backup folder.
 import Carbon.HIToolbox
 import Foundation
 import KeyboardShortcuts
@@ -53,6 +53,7 @@ enum KeyboardLayout {
 enum Preferences {
     static let reminderMinutesKey = "reminderMinutes"
     static let launchAtLoginKey = "launchAtLogin"
+    private static let backupFolderKey = "backupFolder"
 
     /// Sets the defaults. Must run before any setting is read.
     static func registerDefaults() {
@@ -65,4 +66,14 @@ enum Preferences {
     /// Minutes between reminders. 0 means off.
     static var reminderMinutes: Int { UserDefaults.standard.integer(forKey: reminderMinutesKey) }
     static var launchAtLogin: Bool { UserDefaults.standard.bool(forKey: launchAtLoginKey) }
+
+    /// Where backups are saved. Nil means off, the default.
+    static var backupFolder: URL? {
+        // A plain path is enough: the app is not sandboxed, so it needs no security bookmark.
+        get {
+            UserDefaults.standard.string(forKey: backupFolderKey)
+                .map { URL(filePath: $0, directoryHint: .isDirectory) }
+        }
+        set { UserDefaults.standard.set(newValue?.path, forKey: backupFolderKey) }
+    }
 }

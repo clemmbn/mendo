@@ -8,6 +8,8 @@ public struct TaskStore: Sendable {
     /// A loaded session.
     public struct Loaded: Sendable {
         public let session: Session
+        /// Whether the session was started empty, because the file was missing or unreadable.
+        public let isNew: Bool
         /// Where the previous file was moved if it could not be read.
         public let unreadableCopy: URL?
     }
@@ -33,13 +35,13 @@ public struct TaskStore: Sendable {
     public func load(today: Workday, now: Date) throws -> Loaded {
         guard FileManager.default.fileExists(atPath: fileURL.path) else {
             Log.storage.info("No task file yet, starting empty")
-            return Loaded(session: Session(currentDay: today), unreadableCopy: nil)
+            return Loaded(session: Session(currentDay: today), isNew: true, unreadableCopy: nil)
         }
         do {
             let session = try JSONDecoder().decode(Session.self, from: Data(contentsOf: fileURL))
             Log.storage.info(
                 "Loaded \(session.tasks.count) tasks, \(session.history.count) history entries")
-            return Loaded(session: session, unreadableCopy: nil)
+            return Loaded(session: session, isNew: false, unreadableCopy: nil)
         } catch {
             // Log only the error type: a decoding error's description can quote file content.
             Log.storage.error(
@@ -47,7 +49,7 @@ public struct TaskStore: Sendable {
             let copy = fileURL.deletingLastPathComponent()
                 .appending(path: "tasks-unreadable-\(Int(now.timeIntervalSince1970)).json")
             try FileManager.default.moveItem(at: fileURL, to: copy)
-            return Loaded(session: Session(currentDay: today), unreadableCopy: copy)
+            return Loaded(session: Session(currentDay: today), isNew: true, unreadableCopy: copy)
         }
     }
 
@@ -57,10 +59,19 @@ public struct TaskStore: Sendable {
     public func save(_ session: Session) throws {
         try FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(session).write(to: fileURL, options: .atomic)
+        try Self.encode(session).write(to: fileURL, options: .atomic)
         Log.storage.debug(
             "Saved \(session.tasks.count) tasks, \(session.history.count) history entries")
+    }
+
+    /// Turns a session into the content of a task file. Shared with the backups, so that a backup
+    /// can always be used as a task file.
+    /// - Parameter session: what to encode.
+    /// - Returns: readable JSON.
+    /// - Throws: encoding errors.
+    static func encode(_ session: Session) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        return try encoder.encode(session)
     }
 }

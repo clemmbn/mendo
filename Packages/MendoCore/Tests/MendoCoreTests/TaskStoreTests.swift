@@ -16,6 +16,7 @@ import Testing
         let loaded = try store.load(today: today, now: now)
         #expect(loaded.session == Session(currentDay: today))
         #expect(loaded.unreadableCopy == nil)
+        #expect(loaded.isNew)
     }
 
     @Test func savesAndReloads() throws {
@@ -24,7 +25,9 @@ import Testing
         session.add("B", now: now)
         session.finish(session.tasks[0].id)
         try store.save(session)
-        #expect(try store.load(today: today, now: now).session == session)
+        let loaded = try store.load(today: today, now: now)
+        #expect(loaded.session == session)
+        #expect(!loaded.isNew)
     }
 
     @Test func keepsACopyOfAnUnreadableFile() throws {
@@ -32,6 +35,7 @@ import Testing
         try Data("not json".utf8).write(to: store.fileURL)
         let loaded = try store.load(today: today, now: now)
         #expect(loaded.session.tasks.isEmpty)
+        #expect(loaded.isNew)
         let copy = try #require(loaded.unreadableCopy)
         #expect(try String(contentsOf: copy, encoding: .utf8) == "not json")
         #expect(!FileManager.default.fileExists(atPath: store.fileURL.path))

@@ -13,7 +13,7 @@ struct MendoApp: App {
     var body: some Scene {
         // Also gives the app a standard main menu, without which copy, paste and undo
         // would not work in text fields.
-        Settings { SettingsView() }
+        Settings { SettingsView(model: appDelegate.model) }
     }
 }
 
@@ -22,8 +22,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// How often the day change and the reminder are checked, in seconds.
     private static let checkInterval: TimeInterval = 15
 
-    private let model = AppModel(store: TaskStore(fileURL: TaskStore.standardFileURL))
+    let model = AppModel(
+        store: TaskStore(fileURL: TaskStore.standardFileURL), backups: BackupController())
     private var settingsWindow: NSWindow?
+    /// Kept alive to keep listening for the signal.
+    private var quitSignal: DispatchSourceSignal?
 
     // Explicit types: these refer to each other, which the compiler cannot infer.
     private lazy var mainPanel: MainPanelController = MainPanelController(
@@ -45,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Starts everything once the app has launched.
     func applicationDidFinishLaunching(_ notification: Notification) {
         Log.app.info("Launched")
+        quitNormallyWhenKilled()
         Preferences.registerDefaults()
         LaunchAtLogin.apply(Preferences.launchAtLogin)
         showCount()
@@ -58,9 +62,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         startChecks()
     }
 
+    /// Turns the signal sent by `kill` and `pkill` into a normal quit. By default it ends the app at
+    /// once, without `applicationWillTerminate`, which would lose the edit or tick in progress.
+    private func quitNormallyWhenKilled() {
+        // The default action must be off for the source below to be the one that decides.
+        signal(SIGTERM, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+        source.setEventHandler {
+            MainActor.assumeIsolated {
+                Log.app.info("Asked to quit by a signal")
+                NSApp.terminate(nil)
+            }
+        }
+        source.resume()
+        quitSignal = source
+    }
+
     /// Saves anything in progress before quitting.
     func applicationWillTerminate(_ notification: Notification) {
         model.settle()
+        model.backups.finish()
         Log.app.info("Quitting")
     }
 
@@ -134,7 +155,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// when the app has no Dock icon.
     private func openSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView()))
+            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
             window.title = "Mendo Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false

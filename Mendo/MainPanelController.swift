@@ -102,7 +102,13 @@ final class MainPanelController: NSObject, NSWindowDelegate {
         let host = FirstClickHostingView(rootView: view)
         // The panel is sized by `resize`, which keeps its top edge in place.
         host.sizingOptions = []
-        panel.contentView = host
+        // Inside a plain view rather than as the window's own content view. There, SwiftUI also
+        // resizes the window by itself, and with `resize` doing the same, each change could ask for
+        // another layout until macOS stopped the app.
+        let container = NSView()
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        panel.contentView = container
         return panel
     }
 
