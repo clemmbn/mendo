@@ -9,6 +9,9 @@ struct TaskListView: View {
     @State private var rowFrames: [UUID: CGRect] = [:]
     @FocusState private var isInputFocused: Bool
 
+    /// Shared by the input field and its plus sign, which is centered on it.
+    private static let inputFontSize: CGFloat = 13
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !model.session.tasks.isEmpty {
@@ -87,22 +90,26 @@ struct TaskListView: View {
     }
 
     private var input: some View {
-        HStack(spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
             Image(systemName: "plus")
                 .foregroundStyle(.secondary)
                 .frame(width: 22)
-            TextField("Add a task", text: $model.draft)
+                // Stays on the first line when long text wraps.
+                .centeredOnFirstLine(fontSize: Self.inputFontSize)
+            // Vertical: long text wraps and the field grows, so its start stays visible.
+            TextField("Add a task", text: $model.draft, axis: .vertical)
                 .textFieldStyle(.plain)
                 .focused($isInputFocused)
                 .onArrowsLeavingText(up: { model.editAbove() }, down: { false })
                 .onChange(of: isInputFocused) { _, isFocused in if isFocused { moveCaretToEnd() } }
-                .onSubmit {
+                // Handled here because Return could insert a line break in a multi-line field.
+                .onKeyPress(.return) {
                     model.addDraft()
-                    // Submitting drops the focus. Take it back for the next task.
                     model.requestInputFocus()
+                    return .handled
                 }
         }
-        .font(.system(size: 13))
+        .font(.system(size: Self.inputFontSize))
         // Lines the plus sign up with the checkboxes, after the space kept for the drag handle.
         .padding(.leading, 22)
         .padding(.trailing, 12)
