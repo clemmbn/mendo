@@ -21,7 +21,12 @@ final class StatusItemController: NSObject {
         self.actions = actions
         super.init()
         guard let button = item.button else { return }
-        button.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: "Mendo")
+        // Marked as a template in the asset catalog, so macOS colors it to suit the menu bar.
+        let icon = NSImage(named: "MenuBarIcon")
+        // With no image and no open task, the item would be invisible and Mendo out of reach.
+        if icon == nil { Log.app.error("Menu bar icon missing, using a system symbol") }
+        button.image = icon ?? NSImage(systemSymbolName: "square", accessibilityDescription: nil)
+        button.image?.accessibilityDescription = "Mendo"
         button.imagePosition = .imageLeading
         button.target = self
         button.action = #selector(clicked)
