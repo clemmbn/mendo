@@ -16,13 +16,14 @@ struct TaskRow: View {
     @FocusState private var isEditFocused: Bool
 
     private var isTicked: Bool { model.pendingTicks.contains(task.id) }
-    private var font: Font { isCurrent ? .system(size: 16, weight: .semibold) : .system(size: 13) }
+    private var fontSize: CGFloat { isCurrent ? 16 : 13 }
+    private var font: Font { .system(size: fontSize, weight: isCurrent ? .semibold : .regular) }
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
             handle
             Checkbox(mark: isTicked ? .finished : .open) { model.toggleTick(task.id) }
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                .centeredOnFirstLine(fontSize: fontSize)
             text
         }
         .padding(.vertical, 3)
@@ -48,7 +49,7 @@ struct TaskRow: View {
         .opacity(isHovering || isDragging ? 1 : 0)
         .frame(width: 18, height: 18)
         .contentShape(Rectangle())
-        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+        .centeredOnFirstLine(fontSize: fontSize)
         .gesture(
             DragGesture(minimumDistance: 2, coordinateSpace: .named("list"))
                 .onChanged {

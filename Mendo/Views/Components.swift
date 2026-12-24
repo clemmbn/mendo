@@ -150,6 +150,18 @@ func isCaretOnLine(at edge: VerticalEdge) -> Bool {
 }
 
 extension View {
+    /// Centers a checkbox or handle on the first line of the text next to it, in a stack aligned
+    /// on `.firstTextBaseline`.
+    ///
+    /// The middle of a line, to the eye, is halfway up its capital letters. That height grows with
+    /// the font, so it is read from the font: a fixed offset would only suit one text size.
+    /// - Parameter fontSize: size of the system font used by the text. The weight does not matter,
+    ///   because capitals are equally tall in all of them.
+    func centeredOnFirstLine(fontSize: CGFloat) -> some View {
+        let middle = NSFont.systemFont(ofSize: fontSize).capHeight / 2
+        return alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + middle }
+    }
+
     /// Handles the up and down arrows of a text field when they would leave its text.
     /// - Parameters:
     ///   - up: called on the first line. Returns false to let the field handle the key.

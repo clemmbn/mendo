@@ -6,6 +6,9 @@ import SwiftUI
 struct HistoryView: View {
     let model: AppModel
 
+    /// Shared by an entry's text and its checkbox, which is centered on it.
+    private static let fontSize: CGFloat = 13
+
     var body: some View {
         if model.session.history.isEmpty {
             Text("Finished tasks will appear here.")
@@ -37,9 +40,9 @@ struct HistoryView: View {
                     Checkbox(mark: entry.state == .finished ? .finished : .unfinished) {
                         model.restore(entry.id)
                     }
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                    .centeredOnFirstLine(fontSize: Self.fontSize)
                     Text(entry.text)
-                        .font(.system(size: 13))
+                        .font(.system(size: Self.fontSize))
                         .strikethrough()
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)

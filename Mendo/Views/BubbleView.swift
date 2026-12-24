@@ -10,6 +10,9 @@ struct BubbleView: View {
     let onOpen: () -> Void
     let onHover: (Bool) -> Void
 
+    /// Shared by the text and the checkbox, which is centered on it.
+    private static let fontSize: CGFloat = 14
+
     private var isTicked: Bool {
         // Once the delay has passed the task is off the list, but the bubble is still fading.
         model.pendingTicks.contains(task.id) || !model.session.tasks.contains { $0.id == task.id }
@@ -18,9 +21,10 @@ struct BubbleView: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             Checkbox(mark: isTicked ? .finished : .open) { model.toggleTick(task.id) }
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                .centeredOnFirstLine(fontSize: Self.fontSize)
             TaskText(
-                text: task.text, font: .system(size: 14, weight: .semibold), isTicked: isTicked
+                text: task.text, font: .system(size: Self.fontSize, weight: .semibold),
+                isTicked: isTicked
             )
             .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
