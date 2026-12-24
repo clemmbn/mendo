@@ -8,6 +8,6 @@ cd "$ROOT"
 
 xcodebuild -project Mendo.xcodeproj -scheme Mendo -configuration Debug -destination "platform=macOS,arch=arm64" \
     -derivedDataPath build/DerivedData -quiet build
-pkill -x Mendo || true
+./scripts/quit.sh
 open build/DerivedData/Build/Products/Debug/Mendo.app
 echo "[run] launched build/DerivedData/Build/Products/Debug/Mendo.app"
