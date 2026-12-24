@@ -65,8 +65,8 @@ Built for one user. It may later be published on GitHub under the MIT license.
 
 ## Reminders
 
-- By default, a small bubble appears below the menu bar icon every 15 minutes for about 5 seconds.
-- It shows the current task and its checkbox. Ticking works as in the main list. Clicking elsewhere on the bubble opens the main window.
+- By default, a bubble slides into the top right corner of the main screen every 15 minutes, for about 10 seconds. The main screen is the one chosen in System Settings, wherever the user is working.
+- It shows the current task and its checkbox. Ticking works as in the main list. A close button dismisses it. Clicking elsewhere on the bubble opens the main window.
 - It never takes keyboard focus. Hovering keeps it visible.
 - The interval restarts whenever the bubble is shown or the main window closes.
 - It is skipped when the window is open, the list is empty, reminders are paused, the screen is locked, or there has been no input for 5 minutes.

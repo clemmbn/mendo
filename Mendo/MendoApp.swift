@@ -36,8 +36,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var reminders: ReminderController = ReminderController(
         model: model,
         isWindowOpen: { [weak self] in self?.mainPanel.isOpen ?? false },
-        anchor: { [weak self] in self?.anchor(on: NSScreen.main) },
-        onOpen: { [weak self] in self?.open(on: NSScreen.main) })
+        onOpen: { [weak self] in self?.open(on: ReminderController.screen) })
     private lazy var statusItem: StatusItemController = StatusItemController(
         actions: .init(
             toggle: { [weak self] in self?.toggle(on: Self.screenUnderPointer) },

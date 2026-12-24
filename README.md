@@ -13,7 +13,7 @@
 
 - **One current task.** The top task stands out from the rest. Drag the six dots to reorder.
 - **Always one shortcut away.** Press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>M</kbd> in any app, even in full screen. Click anywhere else to close it.
-- **Gentle reminders.** A small bubble shows your current task every 15 minutes. Change how often, or turn it off.
+- **Gentle reminders.** Your current task slides into the corner of your main screen every 15 minutes. Change how often, or turn it off.
 - **A clean start every day.** At 4:00 am, unfinished tasks move to the history. Uncheck one to bring it back.
 - **Backups where you want them.** Choose a folder in Settings, such as iCloud Drive. Mendo keeps one copy per day, for 30 days.
 - **Private.** No account and no network access. Your tasks stay in one file on your Mac, plus the backups if you turn them on.

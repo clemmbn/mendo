@@ -42,6 +42,18 @@ final class FloatingPanel: NSPanel {
         super.sendEvent(event)
     }
 
+    /// Shows a view that fills the panel. Only `setFrame` then sizes the panel.
+    /// - Parameter host: the SwiftUI content.
+    func fill(with host: NSView) {
+        // Inside a plain view rather than as the panel's own content view. There, SwiftUI also
+        // resizes the panel by itself, and with Mendo doing the same, each change could ask for
+        // another layout until macOS stopped the app.
+        let container = NSView()
+        host.autoresizingMask = [.width, .height]
+        container.addSubview(host)
+        contentView = container
+    }
+
     /// Resizes the panel and hangs it below an anchor, inside the screen.
     /// - Parameters:
     ///   - size: the new size.
