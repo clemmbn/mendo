@@ -16,8 +16,8 @@ Built for one user. It may later be published on GitHub under the MIT license.
 ### Opening and closing
 
 - Opens from the menu bar icon or the global shortcut, just below the icon.
-- Floats above other apps, on every Space and over full-screen apps. Clicking another app does not close it.
-- Closes with the shortcut, a click on the icon, or Esc.
+- Floats above other apps, on every Space and over full-screen apps.
+- Closes with a click anywhere outside Mendo, the shortcut, a click on the icon, or Esc. The click still reaches the app it was aimed at. Switching apps with the keyboard leaves it open.
 - Always opens on today's list, with the input field focused.
 - If the icon is hidden (for example behind the notch), opens at the top right of the active screen.
 
@@ -86,7 +86,7 @@ Accepted limitation: the bubble does not follow Focus modes and may be visible w
 
 ## Architecture
 
-Native Swift app for macOS 14 or later: SwiftUI views inside AppKit panels. `MenuBarExtra` was rejected because it gives poor control over opening from a shortcut and staying open.
+Native Swift app for macOS 14 or later: SwiftUI views inside AppKit panels. `MenuBarExtra` was rejected because it gives poor control over opening from a shortcut and closing.
 
 | Unit | Responsibility | Depends on |
 |---|---|---|

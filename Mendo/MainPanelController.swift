@@ -1,12 +1,15 @@
 // MainPanelController.swift
-// Purpose: open, close and size the main window.
+// Purpose: open, close and size the main window, and close it on a click outside Mendo.
 import AppKit
 import MendoCore
 
 @MainActor
 final class MainPanelController: NSObject, NSWindowDelegate {
     private let model: AppModel
+    private let isOverIcon: (CGPoint) -> Bool
     private let onClose: () -> Void
+    /// Watches clicks in other apps, only while the window is open.
+    private var clickMonitor: Any?
     private var anchor: PanelAnchor?
     private lazy var panel = makePanel()
     /// Last height reported by the content. The first value only lasts until it is measured.
@@ -14,9 +17,13 @@ final class MainPanelController: NSObject, NSWindowDelegate {
 
     /// - Parameters:
     ///   - model: shared state.
+    ///   - isOverIcon: whether a point on screen is on the menu bar icon.
     ///   - onClose: called after the window closes.
-    init(model: AppModel, onClose: @escaping () -> Void) {
+    init(
+        model: AppModel, isOverIcon: @escaping (CGPoint) -> Bool, onClose: @escaping () -> Void
+    ) {
         self.model = model
+        self.isOverIcon = isOverIcon
         self.onClose = onClose
     }
 
@@ -32,12 +39,14 @@ final class MainPanelController: NSObject, NSWindowDelegate {
         panel.place(size: CGSize(width: MainView.width, height: contentHeight), below: anchor)
         panel.makeKeyAndOrderFront(nil)
         model.requestInputFocus()
+        startWatchingClicks()
         Log.app.info("Window opened, \(self.model.openCount) open tasks")
     }
 
     /// Closes the window after saving anything in progress.
     func close() {
         guard isOpen else { return }
+        stopWatchingClicks()
         model.isWindowOpen = false
         model.settle()
         panel.orderOut(nil)
@@ -47,8 +56,40 @@ final class MainPanelController: NSObject, NSWindowDelegate {
         onClose()
     }
 
-    /// Clicking another app leaves the window open but saves the edit in progress.
+    /// Saves the edit in progress when the keyboard goes elsewhere without a click, for example
+    /// with Command-Tab, which leaves the window open.
     func windowDidResignKey(_ notification: Notification) { model.commitEdit() }
+
+    /// Closes the window on the next click in another app, the desktop or the menu bar.
+    private func startWatchingClicks() {
+        guard clickMonitor == nil else { return }
+        // A global monitor rather than losing the keyboard focus: it ignores Command-Tab and
+        // windows that take the focus by themselves. It only sees clicks meant for other apps,
+        // needs no permission for the mouse, and lets the click through to where it was aimed.
+        clickMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.clickedOutside() }
+        }
+        if clickMonitor == nil { Log.app.error("Cannot watch clicks outside the window") }
+    }
+
+    private func stopWatchingClicks() {
+        clickMonitor.map(NSEvent.removeMonitor)
+        clickMonitor = nil
+    }
+
+    /// Closes the window, unless the click is on the icon.
+    private func clickedOutside() {
+        // The icon toggles the window when the button is released. If macOS also reports that
+        // click here, closing now would make the icon open the window again.
+        guard !isOverIcon(NSEvent.mouseLocation) else {
+            Log.app.info("Click on the icon, left to the icon")
+            return
+        }
+        Log.app.info("Click outside the window, closing")
+        close()
+    }
 
     /// Creates the panel. Esc first cancels an edit, then closes the window.
     private func makePanel() -> FloatingPanel {

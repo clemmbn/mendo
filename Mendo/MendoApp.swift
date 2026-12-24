@@ -26,9 +26,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: NSWindow?
 
     // Explicit types: these refer to each other, which the compiler cannot infer.
-    private lazy var mainPanel: MainPanelController = MainPanelController(model: model) { [weak self] in
-        self?.reminders.restartInterval()
-    }
+    private lazy var mainPanel: MainPanelController = MainPanelController(
+        model: model,
+        isOverIcon: { [weak self] in self?.statusItem.contains($0) ?? false },
+        onClose: { [weak self] in self?.reminders.restartInterval() })
     private lazy var reminders: ReminderController = ReminderController(
         model: model,
         isWindowOpen: { [weak self] in self?.mainPanel.isOpen ?? false },

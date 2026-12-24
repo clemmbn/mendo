@@ -32,6 +32,14 @@ final class StatusItemController: NSObject {
     /// - Parameter count: open tasks.
     func update(count: Int) { item.button?.title = count == 0 ? "" : " \(count)" }
 
+    /// Whether a point is on the icon.
+    /// - Parameter point: position on screen, from the bottom left.
+    func contains(_ point: CGPoint) -> Bool {
+        guard let frame = item.button?.window?.frame else { return false }
+        // Unlike `contains`, includes the top edge, where the pointer stops against the screen.
+        return NSMouseInRect(point, frame, false)
+    }
+
     /// Finds where a panel should hang on the given screen.
     /// - Parameter screen: the screen the user is working on.
     /// - Returns: below the icon, or the top right if the icon is hidden or on another screen.
