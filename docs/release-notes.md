@@ -1,5 +1,10 @@
 A small checklist for what you are doing right now, in the macOS menu bar.
 
+## What's new in 0.2.0
+
+- The reminder is larger and slides into the top right corner of your main screen. It stays for 10 seconds, and you can close it.
+- Long text wraps while you type a new task.
+
 ## Install
 
 You need a Mac with Apple silicon and macOS 14 or later.
