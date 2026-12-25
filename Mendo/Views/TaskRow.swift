@@ -47,7 +47,9 @@ struct TaskRow: View {
         // Only the dots fade. An invisible view ignores the mouse, so the area around them must
         // stay visible to SwiftUI for a quick grab to work.
         .opacity(isHovering || isDragging ? 1 : 0)
-        .frame(width: 18, height: 18)
+        // The area starts at the window's edge. Centered in it, the dots would sit closer to the edge
+        // than to the checkbox they belong to.
+        .frame(width: 18, height: 18, alignment: .trailing)
         .contentShape(Rectangle())
         .centeredOnFirstLine(fontSize: fontSize)
         .gesture(
