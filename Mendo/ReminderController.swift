@@ -7,7 +7,7 @@ import MendoCore
 @MainActor
 final class ReminderController {
     /// How long the bubble stays, in seconds.
-    private static let displayTime: TimeInterval = 10
+    private static let displayTime: TimeInterval = 7
     private static let pauseLength: TimeInterval = 60 * 60
 
     private let model: AppModel

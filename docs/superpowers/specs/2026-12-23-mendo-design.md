@@ -65,7 +65,7 @@ Built for one user. It may later be published on GitHub under the MIT license.
 
 ## Reminders
 
-- By default, a bubble slides into the top right corner of the main screen every 15 minutes, for about 10 seconds. The main screen is the one chosen in System Settings, wherever the user is working.
+- By default, a bubble slides into the top right corner of the main screen every 15 minutes, for about 7 seconds. The main screen is the one chosen in System Settings, wherever the user is working.
 - It shows the current task and its checkbox. Ticking works as in the main list. A close button dismisses it. Clicking elsewhere on the bubble opens the main window.
 - It never takes keyboard focus. Hovering keeps it visible.
 - The interval restarts whenever the bubble is shown or the main window closes.
