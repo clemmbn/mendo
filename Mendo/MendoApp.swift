@@ -42,7 +42,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             toggle: { [weak self] in self?.toggle(on: Self.screenUnderPointer) },
             openSettings: { [weak self] in self?.openSettings() },
             togglePause: { [weak self] in self?.reminders.togglePause() },
-            isPaused: { [weak self] in self?.reminders.isPaused ?? false }))
+            isPaused: { [weak self] in self?.reminders.isPaused ?? false },
+            timer: { [weak self] in self?.model.timer },
+            toggleTimerPause: { [weak self] in self?.model.toggleTimerPause() },
+            stopTimer: { [weak self] in self?.model.stopTimer() }))
+    private lazy var timerController: TimerController = TimerController(
+        model: model,
+        onTick: { [weak self] in self?.updateStatusItem() },
+        onShow: { [weak self] in self?.reminders.hide() },
+        onOpen: { [weak self] in
+            self?.open(on: ReminderController.screen)
+            self?.model.show(.timer)
+        })
 
     /// Starts everything once the app has launched.
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -50,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         quitNormallyWhenKilled()
         Preferences.registerDefaults()
         LaunchAtLogin.apply(Preferences.launchAtLogin)
-        showCount()
+        followModel()
         KeyboardShortcuts.onKeyDown(for: .toggleMendo) { [weak self] in
             Log.app.info("Shortcut pressed")
             self?.toggle(on: NSScreen.main)
@@ -111,18 +122,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Starts a new day if needed, then shows the reminder if it is due.
     private func check() {
         model.startNewDayIfNeeded()
+        // The timer has its own ticks. This catches up right after the Mac wakes.
+        timerController.tick()
         reminders.check()
     }
 
-    /// Keeps the menu bar count up to date.
-    private func showCount() {
+    /// Keeps the menu bar and the end-of-timer bubble up to date with the model.
+    private func followModel() {
         // Observation reports a single change, so register again each time.
         withObservationTracking {
-            statusItem.update(count: model.openCount)
+            _ = (model.openCount, model.timer, model.isWindowOpen)
         } onChange: { [weak self] in
-            Task { @MainActor in self?.showCount() }
+            Task { @MainActor in self?.followModel() }
         }
+        updateStatusItem()
+        timerController.sync()
     }
+
+    /// Shows the current count or countdown in the menu bar.
+    private func updateStatusItem() { statusItem.update(count: model.openCount, timer: model.timer) }
 
     /// Opens or closes the main window.
     /// - Parameter screen: where to open it.

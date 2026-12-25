@@ -1,6 +1,6 @@
 // Preferences.swift
 // Purpose: the user settings: global shortcut, reminder interval and privacy, launch at login,
-// backup folder.
+// backup folder, and the last choices made in the timer.
 import Carbon.HIToolbox
 import Foundation
 import KeyboardShortcuts
@@ -55,6 +55,9 @@ enum Preferences {
     static let reminderMinutesKey = "reminderMinutes"
     static let hidesReminderTextKey = "hidesReminderText"
     static let launchAtLoginKey = "launchAtLogin"
+    static let timerMinutesKey = "timerMinutes"
+    static let usesBreaksKey = "timerUsesBreaks"
+    static let breakMinutesKey = "timerBreakMinutes"
     private static let backupFolderKey = "backupFolder"
 
     /// Sets the defaults. Must run before any setting is read.

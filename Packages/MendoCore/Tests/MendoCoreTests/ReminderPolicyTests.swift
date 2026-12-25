@@ -13,7 +13,7 @@ import Testing
         .init(
             now: Self.start.addingTimeInterval(15 * 60), lastReset: Self.start, intervalMinutes: 15,
             pausedUntil: nil, isWindowOpen: false, isListEmpty: false, isScreenLocked: false,
-            idleSeconds: 0)
+            idleSeconds: 0, isSilencedByTimer: false)
     }
 
     @Test func showsOnceTheIntervalHasPassed() {
@@ -42,6 +42,15 @@ import Testing
         #expect(decision { $0.isListEmpty = true } == .listEmpty)
         #expect(decision { $0.isScreenLocked = true } == .screenLocked)
         #expect(decision { $0.idleSeconds = 300 } == .away)
+        #expect(decision { $0.isSilencedByTimer = true } == .timer)
+    }
+
+    @Test func reportsTheTimerEvenWhenNotDue() {
+        // The app restarts the interval for as long as it gets this answer.
+        var context = due
+        context.lastReset = context.now
+        context.isSilencedByTimer = true
+        #expect(ReminderPolicy.decide(context) == .timer)
     }
 
     @Test func resumesWhenThePauseEnds() {

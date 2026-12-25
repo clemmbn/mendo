@@ -20,7 +20,7 @@ final class ReminderController {
     private var pausedUntil: Date?
     private var isScreenLocked = false
     private var lastDecision: ReminderPolicy.Decision?
-    private var panel: FloatingPanel?
+    private let bubble = BubblePresenter()
     private var hideTask: Task<Void, Never>?
     /// Whether the pointer is on the bubble, and whether its task is ticked. Both decide when it hides.
     private var isHovered = false
@@ -59,13 +59,16 @@ final class ReminderController {
     /// Shows the bubble if it is due. Called every few seconds.
     func check() {
         // Never replace a bubble that is still visible, for example while the pointer is on it.
-        guard panel == nil else { return }
+        guard !bubble.isVisible else { return }
         let decision = ReminderPolicy.decide(
             .init(
                 now: Date(), lastReset: lastReset, intervalMinutes: Preferences.reminderMinutes,
                 pausedUntil: pausedUntil, isWindowOpen: isWindowOpen(),
                 isListEmpty: model.currentTask == nil, isScreenLocked: isScreenLocked,
-                idleSeconds: Self.idleSeconds()))
+                idleSeconds: Self.idleSeconds(),
+                isSilencedByTimer: model.timer?.silencesReminders ?? false))
+        // Counts the interval from the end of the break, so that no overdue reminder follows it.
+        if decision == .timer { restartInterval() }
         // Log changes only: this runs several times a minute.
         if decision != lastDecision {
             Log.reminder.info("Decision: \(decision.rawValue, privacy: .public)")
@@ -77,16 +80,9 @@ final class ReminderController {
     /// Fades the bubble out, if any.
     func hide() {
         hideTask?.cancel()
-        guard let panel else { return }
-        // Forgotten at once, so that nothing waits for the end of the animation.
-        self.panel = nil
+        guard bubble.isVisible else { return }
+        bubble.hide()
         Log.reminder.info("Hidden")
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.2
-            panel.animator().alphaValue = 0
-        } completionHandler: {
-            panel.orderOut(nil)
-        }
     }
 
     /// Shows the current task without taking the keyboard focus.
@@ -97,9 +93,8 @@ final class ReminderController {
             return
         }
         let hidesText = Preferences.hidesReminderText
-        let panel = FloatingPanel(acceptsKeyboard: false)
         let view = BubbleView(
-            model: model, task: task, hidesText: hidesText,
+            model: model, task: task, hidesText: hidesText, timer: model.timer,
             onOpen: { [weak self] in
                 self?.hide()
                 self?.onOpen()
@@ -115,43 +110,12 @@ final class ReminderController {
                 self?.isTicked = isTicked
                 self?.scheduleHide()
             })
-        let host = FirstClickHostingView(rootView: view)
-        let size = host.fittingSize
-        panel.fill(with: host)
-        slideIn(panel, size: size, on: screen)
         isHovered = false
         isTicked = false
-        self.panel = panel
+        bubble.show(view, on: screen)
         lastReset = Date()
         scheduleHide()
         Log.reminder.info("Shown for \(task.id, privacy: .public), text hidden: \(hidesText)")
-    }
-
-    /// Brings the bubble into the top right corner, where macOS shows its own notifications. The
-    /// movement is what catches the eye.
-    /// - Parameters:
-    ///   - panel: the bubble's panel.
-    ///   - size: the bubble's size.
-    ///   - screen: where to show it.
-    private func slideIn(_ panel: FloatingPanel, size: CGSize, on screen: NSScreen) {
-        let margin: CGFloat = 16
-        let bounds = screen.visibleFrame
-        let end = CGRect(
-            x: bounds.maxX - size.width - margin, y: bounds.maxY - size.height - margin,
-            width: size.width, height: size.height)
-        // Starts within the margin: any further, it would show on a screen placed to the right.
-        let distance = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : margin
-        // Replaces the panel's default effect, which would play at the same time.
-        panel.animationBehavior = .none
-        panel.alphaValue = 0
-        panel.setFrame(end.offsetBy(dx: distance, dy: 0), display: true)
-        panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.35
-            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-            panel.animator().alphaValue = 1
-            panel.animator().setFrame(end, display: true)
-        }
     }
 
     /// Hides the bubble after the display time, replacing any earlier schedule. The pointer keeps an

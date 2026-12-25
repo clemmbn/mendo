@@ -23,10 +23,13 @@ public enum ReminderPolicy {
         public var isScreenLocked: Bool
         /// Seconds since the last keyboard or mouse input.
         public var idleSeconds: TimeInterval
+        /// Whether the timer is on a break, or its end is waiting for an answer.
+        public var isSilencedByTimer: Bool
 
         public init(
             now: Date, lastReset: Date, intervalMinutes: Int, pausedUntil: Date?,
-            isWindowOpen: Bool, isListEmpty: Bool, isScreenLocked: Bool, idleSeconds: TimeInterval
+            isWindowOpen: Bool, isListEmpty: Bool, isScreenLocked: Bool, idleSeconds: TimeInterval,
+            isSilencedByTimer: Bool
         ) {
             self.now = now
             self.lastReset = lastReset
@@ -36,12 +39,13 @@ public enum ReminderPolicy {
             self.isListEmpty = isListEmpty
             self.isScreenLocked = isScreenLocked
             self.idleSeconds = idleSeconds
+            self.isSilencedByTimer = isSilencedByTimer
         }
     }
 
     /// The outcome, with the reason when nothing is shown. Raw values are used in logs.
     public enum Decision: String, Sendable {
-        case show, off, notDue, paused, windowOpen, listEmpty, screenLocked, away
+        case show, off, timer, notDue, paused, windowOpen, listEmpty, screenLocked, away
     }
 
     /// Decides whether the bubble should appear.
@@ -52,6 +56,9 @@ public enum ReminderPolicy {
     /// - Returns: `.show`, or the first reason not to.
     public static func decide(_ context: Context) -> Decision {
         guard context.intervalMinutes > 0 else { return .off }
+        // Before the interval: the caller restarts it on this answer, so that no overdue reminder
+        // appears the moment a break ends.
+        if context.isSilencedByTimer { return .timer }
         let elapsed = context.now.timeIntervalSince(context.lastReset)
         guard elapsed >= TimeInterval(context.intervalMinutes * 60) else { return .notDue }
         if let pausedUntil = context.pausedUntil, context.now < pausedUntil { return .paused }

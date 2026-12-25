@@ -1,5 +1,6 @@
 // TaskRow.swift
-// Purpose: one task on today's list: drag handle, checkbox, and text that a click makes editable.
+// Purpose: one task on today's list: drag handle, checkbox, text that a click makes editable, and
+// the timer button on the current task.
 import MendoCore
 import SwiftUI
 
@@ -25,12 +26,43 @@ struct TaskRow: View {
             Checkbox(mark: isTicked ? .finished : .open) { model.toggleTick(task.id) }
                 .centeredOnFirstLine(fontSize: fontSize)
             text
+            if isCurrent { timerButton }
         }
         .padding(.vertical, 3)
         .padding(.trailing, 12)
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
         .contextMenu { Button("Delete", role: .destructive) { model.delete(task.id) } }
+    }
+
+    /// Opens the timer. Shows the time left while one is active.
+    private var timerButton: some View {
+        Button {
+            model.show(.timer)
+        } label: {
+            Group {
+                if let timer = model.timer {
+                    HStack(spacing: 3) {
+                        // Without it, a break would look like time spent on this task.
+                        if timer.isBreak { Image(systemName: "sun.max.fill").accessibilityLabel("Break") }
+                        if timer.status == .paused {
+                            Image(systemName: "pause.fill").accessibilityLabel("Paused")
+                        }
+                        CountdownText(timer: timer)
+                    }
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Color(nsColor: .controlAccentColor))
+                } else {
+                    // Only here: over the time left, it would keep VoiceOver from reading the time.
+                    Image(systemName: "timer").foregroundStyle(.secondary).accessibilityLabel("Timer")
+                }
+            }
+            .frame(minWidth: 24, minHeight: 22)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .centeredOnFirstLine(fontSize: fontSize)
+        .help("Timer")
     }
 
     /// Six-dot handle. Always takes its space, so hovering never shifts the text.

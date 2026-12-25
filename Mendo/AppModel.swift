@@ -8,14 +8,20 @@ import Observation
 @MainActor
 @Observable
 final class AppModel {
+    /// What the main window shows.
+    enum Page { case today, history, timer }
+
     private(set) var session: Session
     private(set) var pendingTicks = PendingTicks()
+    /// The timer of the current task, whichever that is. Nil when none is active. Not saved: it
+    /// ends when Mendo quits.
+    private(set) var timer: FocusTimer?
     /// Error shown at the bottom of the window until dismissed.
     var message: String?
 
     // Interface state shared between the window and its views.
     var isWindowOpen = false
-    var isShowingHistory = false
+    private(set) var page = Page.today
     var draft = ""
     var editDraft = ""
     private(set) var editingID: UUID?
@@ -66,6 +72,13 @@ final class AppModel {
     /// The first task that is not already ticked.
     var currentTask: TaskItem? { session.tasks.first { !pendingTicks.contains($0.id) } }
 
+    /// Whether a task is ticked, including one that has already moved to history. A bubble can still
+    /// show such a task.
+    /// - Parameter id: the task to check.
+    func isTicked(_ id: UUID) -> Bool {
+        pendingTicks.contains(id) || !session.tasks.contains { $0.id == id }
+    }
+
     // MARK: Today's list
 
     /// Adds the typed task and clears the field. Blank text is ignored.
@@ -111,6 +124,8 @@ final class AppModel {
             // Its field is about to disappear, so the keyboard needs somewhere to go.
             requestInputFocus()
         }
+        // Before the loop, while the current task is still at the top.
+        if let current = session.currentTask, due.contains(current.id) { endTimerTask() }
         for id in due { session.finish(id) }
         Log.tasks.info("Finished \(due.count) tasks")
         save()
@@ -121,6 +136,7 @@ final class AppModel {
     func delete(_ id: UUID) {
         if editingID == id { cancelEdit() }
         pendingTicks.remove(id)
+        if session.currentTask?.id == id { endTimerTask() }
         session.delete(id)
         Log.tasks.info("Deleted \(id, privacy: .public)")
         save()
@@ -201,14 +217,90 @@ final class AppModel {
     /// Moves the keyboard focus to the input field.
     func requestInputFocus() { focusRequest += 1 }
 
-    // MARK: History
-
-    /// Shows or hides the history.
-    func toggleHistory() {
+    /// Changes what the window shows.
+    /// - Parameter page: the new content.
+    func show(_ page: Page) {
         commitEdit()
-        isShowingHistory.toggle()
-        if !isShowingHistory { requestInputFocus() }
+        self.page = page
+        if page != .history { requestInputFocus() }
     }
+
+    // MARK: Timer
+
+    /// Starts a timer for the current task. Does nothing without a task.
+    /// - Parameters:
+    ///   - minutes: length of the focus period.
+    ///   - breakMinutes: length of the breaks, or nil for none.
+    func startTimer(minutes: Int, breakMinutes: Int?) {
+        guard currentTask != nil else { return }
+        timer = FocusTimer(focusMinutes: minutes, breakMinutes: breakMinutes, now: Date())
+        Log.timer.info("Started: \(minutes) minutes, breaks: \(breakMinutes ?? 0)")
+    }
+
+    /// Stops the timer and any break, whatever its state.
+    func stopTimer() {
+        guard timer != nil else { return }
+        timer = nil
+        Log.timer.info("Stopped")
+    }
+
+    /// Pauses or resumes the timer.
+    func toggleTimerPause() {
+        timer?.togglePause(now: Date())
+        logTimer("Pause toggled")
+    }
+
+    /// Adds time once the timer has ended.
+    /// - Parameter minutes: the extra time.
+    func extendTimer(minutes: Int) {
+        timer?.extend(minutes: minutes, now: Date())
+        logTimer("Extended by \(minutes) minutes")
+    }
+
+    /// Starts the break offered at the end of a focus period.
+    func startBreak() {
+        timer?.startBreak(now: Date())
+        logTimer("Break started")
+    }
+
+    /// Starts another full focus period for the current task.
+    func restartFocus() {
+        guard currentTask != nil else { return }
+        timer?.startFocus(now: Date())
+        logTimer("Focus started again")
+    }
+
+    /// Ends the countdown if it has reached zero. Called every second while it runs.
+    /// - Returns: true if time is up since this call.
+    func finishTimerIfDue() -> Bool {
+        // Checked first: any change to `timer`, even to the same value, would update every view.
+        guard let end = timer?.end, end <= Date() else { return false }
+        timer?.finishIfDue(now: Date())
+        logTimer("Time is up")
+        return true
+    }
+
+    /// Stops the timer because the current task was finished or deleted, unless a break is due.
+    private func endTimerTask() {
+        guard var timer else { return }
+        guard timer.taskEnded() else {
+            stopTimer()
+            // The view would otherwise offer to start a timer for a task the user did not pick.
+            if page == .timer { page = .today }
+            return
+        }
+        self.timer = timer
+        logTimer("Task ended, break kept")
+    }
+
+    /// Logs what happened to the timer, with its new state.
+    /// - Parameter event: what happened. Must not contain task text.
+    private func logTimer(_ event: String) {
+        let status = timer?.status.rawValue ?? "none"
+        Log.timer.info("\(event, privacy: .public), now \(status, privacy: .public)")
+    }
+
+    // MARK: History
 
     /// Puts a history entry back at the bottom of today's list.
     /// - Parameter id: the unchecked entry.
@@ -237,6 +329,8 @@ final class AppModel {
         // Settle ticks and edits first, so they count for the day that just ended.
         finishTicked(now: .distantFuture)
         commitEdit()
+        // Its task is about to leave the list, and an unanswered break belongs to yesterday.
+        stopTimer()
         let unfinished = session.tasks.count
         session.rollOver(to: today)
         Log.app.info("New day \(today.id, privacy: .public), \(unfinished) tasks unfinished")

@@ -1,5 +1,6 @@
 // MainView.swift
-// Purpose: the main window's content: header, then today's list or the history, then any error.
+// Purpose: the main window's content: header, then today's list, the history or the timer, then any
+// error.
 import SwiftUI
 
 struct MainView: View {
@@ -15,10 +16,10 @@ struct MainView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             header
-            if model.isShowingHistory {
-                HistoryView(model: model)
-            } else {
-                TaskListView(model: model)
+            switch model.page {
+            case .today: TaskListView(model: model)
+            case .history: HistoryView(model: model)
+            case .timer: TimerView(model: model)
             }
             if let message = model.message { errorBar(message) }
         }
@@ -45,23 +46,34 @@ struct MainView: View {
         }
     }
 
+    private var isToday: Bool { model.page == .today }
+
+    private var title: String {
+        switch model.page {
+        case .today: "Today"
+        case .history: "History"
+        case .timer: "Timer"
+        }
+    }
+
+    /// The page's name, with a button to the history or back to today's list.
     private var header: some View {
         HStack {
-            Text(model.isShowingHistory ? "History" : "Today")
+            Text(title)
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(.secondary)
             Spacer()
             Button {
-                model.toggleHistory()
+                model.show(isToday ? .history : .today)
             } label: {
-                Image(systemName: model.isShowingHistory ? "chevron.backward" : "archivebox")
+                Image(systemName: isToday ? "archivebox" : "chevron.backward")
                     .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
-            .help(model.isShowingHistory ? "Back to today" : "History")
-            .accessibilityLabel(model.isShowingHistory ? "Back to today" : "History")
+            .help(isToday ? "History" : "Back to today")
+            .accessibilityLabel(isToday ? "History" : "Back to today")
         }
         .padding(.leading, 14)
         .padding(.trailing, 10)

@@ -51,7 +51,7 @@ final class MainPanelController: NSObject, NSWindowDelegate {
         model.settle()
         panel.orderOut(nil)
         // Now rather than on opening, so the window already has the list's height by then.
-        model.isShowingHistory = false
+        model.show(.today)
         Log.app.info("Window closed")
         onClose()
     }

@@ -76,10 +76,38 @@ Built for one user. It may later be published on GitHub under the MIT license.
 
 Accepted limitation: the bubble does not follow Focus modes and may be visible while sharing the screen. The user can pause it first, or hide the task text. Excluding the window from capture with `NSWindow.sharingType` was rejected: since macOS 15, apps that use ScreenCaptureKit can still capture it.
 
+## Timer
+
+A countdown for the current task, with optional Pomodoro breaks. Added on 2026-12-25.
+
+### In the window
+
+- A timer icon sits to the right of the current task and opens the timer page. While a timer is active, the time left replaces the icon, with a sun during a break.
+- To start, the user types the minutes in a large field, from 1 to 180, or picks 5, 15, 25, 45 or 60. The placeholder is the last duration, 25 at first.
+- A switch turns breaks on, with a length of 5, 10 or 15 minutes. Mendo remembers both. There is no long break.
+- While the timer runs, the page shows the time left, a progress bar, Pause and Stop.
+
+### When time is up
+
+- A sound plays once, and a bubble in the style of the reminders stays until the user answers.
+- After a focus period it offers Done, Restart, 2, 5, 10 or 15 more minutes, and Start break if breaks are on. After a break it offers Start focus and the same extra time.
+- Nothing starts by itself. The close button stops everything.
+- While the window is open there is no bubble, because the two would overlap. The current task shows "Time's up", the timer page offers the same choices, and the bubble appears if the window closes without an answer.
+- The bubble appears even when reminders are paused, because the user started the timer. If task text is hidden, it leaves out the task and Done.
+
+### Rules
+
+- The timer belongs to the current task, whichever that is. After a reorder it continues for the new one.
+- Finishing or deleting the current task stops the timer, once the 1-second delay has passed. A break that is offered or in progress is kept.
+- The timer counts to a point in time, so it continues while the Mac sleeps. If it ends then, the bubble appears on waking.
+- The day change stops it. It is not saved, so quitting Mendo also stops it.
+- Reminders continue during focus and show the time left. There are none during a break or while the end waits for an answer, and the interval restarts afterwards.
+
 ## Menu bar and settings
 
 - The menu bar icon shows the number of open tasks inside the logo, or the empty logo at zero. Above 99, the number goes next to the icon.
-- Right-clicking the icon offers: Pause reminders for 1 hour (or Resume reminders), Settings, Quit.
+- While a timer is active, the time left shows next to the icon, and the inside of the logo shows the state instead of the number: clock hands for focus, bars for paused, a sun for a break, and a filled square when time is up.
+- Right-clicking the icon offers: Pause or Resume Timer and Stop Timer while one is active, Pause reminders for 1 hour (or Resume reminders), Settings, Quit.
 - Settings contains only:
   - Global shortcut, ⌃⌥M by default, using the key that types M on the current keyboard layout
   - Reminder interval, 15 minutes by default
@@ -94,7 +122,7 @@ Native Swift app for macOS 14 or later: SwiftUI views inside AppKit panels. `Men
 
 | Unit | Responsibility | Depends on |
 |---|---|---|
-| `MendoCore` (local Swift package) | Tasks, ordering, history, day change, reminder decisions. No interface code. The current time is passed in, so rules can be tested. | Foundation |
+| `MendoCore` (local Swift package) | Tasks, ordering, history, day change, timer, reminder decisions. No interface code. The current time is passed in, so rules can be tested. | Foundation |
 | Task store (in `MendoCore`) | Loads and saves the JSON file | Foundation |
 | App controller | Connects the rules to timers, wake events and windows | `MendoCore` |
 | Menu bar item and panels | Icon, count, main window, reminder bubble | AppKit |
@@ -130,7 +158,7 @@ Settings are stored in UserDefaults. Every change is saved at once with an atomi
 
 ### Logging
 
-Unified logging covers launch, load and save, day changes, task actions, shown or skipped reminders with the reason, and errors. Logs contain ids and counts, never task text.
+Unified logging covers launch, load and save, day changes, task actions, timer actions, shown or skipped reminders with the reason, and errors. Logs contain ids and counts, never task text.
 
 ## Testing
 
@@ -139,6 +167,7 @@ Automated tests on `MendoCore`:
 - add, edit, reorder, tick, cancel a tick, delete, restore
 - day change: before and after 4:00 am, after several days away, across a daylight saving change
 - reminders: each reason to skip, and interval restarts
+- timer: countdown, pause, extra time, breaks, end of the task, typed durations
 - storage: save and reload, missing file, unreadable file
 - backups: one file per day, old ones deleted, other files untouched, a kept backup never replaced, missing folder
 
