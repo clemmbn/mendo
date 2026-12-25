@@ -71,7 +71,7 @@ If Mendo could not read its task file, it starts with an empty list and keeps th
 ```sh
 ./scripts/check.sh   # tests, build and lint
 ./scripts/run.sh     # build and open a debug copy
-./scripts/release.sh # build the .dmg for a GitHub release
+./scripts/release.sh # build the .dmg for a GitHub release (needs uv)
 log stream --predicate 'subsystem == "dev.mendo"' --level debug
 ```
 

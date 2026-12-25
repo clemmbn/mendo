@@ -7,6 +7,9 @@
 # a paid Apple developer account. macOS therefore blocks the first launch, which README.md and
 # docs/release-notes.md explain. Ad hoc also keeps the developer's name and Team ID out of the
 # public download, which an "Apple Development" signature would include.
+#
+# The window of the .dmg is laid out by dmgbuild, which uvx downloads the first time. It was chosen
+# over create-dmg because it writes the layout itself, without controlling Finder.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
@@ -14,10 +17,18 @@ cd "$ROOT"
 OUT="build/release"
 DERIVED="$OUT/DerivedData"
 APP="$DERIVED/Build/Products/Release/Mendo.app"
+# Pinned, so that a new version cannot change the download unnoticed.
+DMGBUILD="dmgbuild==2.0.0"
+
+# Checked first, so that a missing tool does not show up only after the long build.
+if ! command -v uvx >/dev/null; then
+    echo "[release] FAILED: uvx is missing, install it with: brew install uv" >&2
+    exit 1
+fi
 
 # Start clean, so that no file from an earlier build ends up in the download.
 rm -rf "$OUT"
-mkdir -p "$OUT/dmg"
+mkdir -p "$OUT"
 
 echo "[release] building"
 # CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO leaves out the entitlement that lets debuggers attach.
@@ -40,11 +51,13 @@ fi
 VERSION="$(plutil -extract CFBundleShortVersionString raw "$APP/Contents/Info.plist")"
 DMG="$OUT/Mendo-$VERSION.dmg"
 
-# The disk image shows the app next to a link to Applications, to drag one onto the other.
-echo "[release] packaging version $VERSION"
-ditto "$APP" "$OUT/dmg/Mendo.app"
-ln -s /Applications "$OUT/dmg/Applications"
-hdiutil create -volname "Mendo" -srcfolder "$OUT/dmg" -format UDZO -quiet "$DMG"
+# The disk image shows the app next to a link to Applications, to drag one onto the other, over a
+# picture that says so.
+echo "[release] drawing the background"
+swift scripts/dmg-background.swift "$OUT/background.png"
+echo "[release] packaging version $VERSION with $DMGBUILD"
+uvx --from "$DMGBUILD" dmgbuild -s scripts/dmg-settings.py \
+    -D app="$APP" -D background="$OUT/background.png" "Mendo" "$DMG"
 hdiutil verify -quiet "$DMG"
 
 echo "[release] ready: $DMG ($(du -h "$DMG" | cut -f1 | tr -d ' '))"
