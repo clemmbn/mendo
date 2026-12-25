@@ -1,9 +1,8 @@
 A small checklist for what you are doing right now, in the macOS menu bar.
 
-## What's new in 0.2.0
+## What's new in 0.3.0
 
-- The reminder is larger and slides into the top right corner of your main screen. It stays for 10 seconds, and you can close it.
-- Long text wraps while you type a new task.
+- You can hide the task's text in reminders, to keep it private while you share your screen. Turn on **Hide task text in reminders** in Settings.
 
 ## Install
 
