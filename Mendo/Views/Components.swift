@@ -121,17 +121,6 @@ struct PanelBackground: NSViewRepresentable {
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
 
-/// Puts the text cursor after the last character of the field that has the keyboard focus.
-/// macOS selects a field's whole text when it takes the focus, so the next key would erase it.
-@MainActor
-func moveCaretToEnd() {
-    // Deferred until AppKit has moved the focus and made its selection.
-    DispatchQueue.main.async {
-        guard let editor = NSApp.keyWindow?.firstResponder as? NSTextView else { return }
-        editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
-    }
-}
-
 /// Whether the text cursor is on the first or last line of the field being edited. Long text wraps,
 /// and the arrow keys must reach every line before leaving the field.
 /// - Parameter edge: `.top` for the first line, `.bottom` for the last one.

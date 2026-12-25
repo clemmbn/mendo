@@ -113,12 +113,8 @@ struct TaskRow: View {
                     model.deleteEmptiedTask() ? .handled : .ignored
                 }
                 .onChange(of: isEditFocused) { _, isFocused in
-                    if isFocused {
-                        moveCaretToEnd()
-                    } else if model.editingID == task.id {
-                        // Only this row's edit: another row may already have started its own.
-                        model.commitEdit()
-                    }
+                    // Only this row's edit: another row may already have started its own.
+                    if !isFocused, model.editingID == task.id { model.commitEdit() }
                 }
                 .transition(.identity)
         } else {

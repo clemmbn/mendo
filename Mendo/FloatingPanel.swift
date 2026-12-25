@@ -30,6 +30,21 @@ final class FloatingPanel: NSPanel {
 
     override var canBecomeKey: Bool { acceptsKeyboard }
 
+    /// Puts the text cursor after the last character when a text field takes the keyboard focus.
+    /// macOS selects the field's whole text at that point, so the next key would erase it. Done here
+    /// rather than in the views, which hear of the focus later: the selection would show for an
+    /// instant.
+    /// - Parameter responder: the view that should take the focus.
+    /// - Returns: false if the focus could not move.
+    override func makeFirstResponder(_ responder: NSResponder?) -> Bool {
+        guard super.makeFirstResponder(responder) else { return false }
+        // While a field is being edited, the first responder is a text view shared by all fields.
+        if responder is NSTextField, let editor = firstResponder as? NSTextView {
+            editor.setSelectedRange(NSRange(location: editor.string.utf16.count, length: 0))
+        }
+        return true
+    }
+
     /// Catches Esc before text fields do, because they would only clear or end their own editing.
     override func sendEvent(_ event: NSEvent) {
         let escapeKeyCode: UInt16 = 53

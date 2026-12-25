@@ -101,7 +101,6 @@ struct TaskListView: View {
                 .textFieldStyle(.plain)
                 .focused($isInputFocused)
                 .onArrowsLeavingText(up: { model.editAbove() }, down: { false })
-                .onChange(of: isInputFocused) { _, isFocused in if isFocused { moveCaretToEnd() } }
                 // Handled here because Return could insert a line break in a multi-line field.
                 .onKeyPress(.return) {
                     model.addDraft()
