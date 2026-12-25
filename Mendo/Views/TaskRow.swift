@@ -66,10 +66,28 @@ struct TaskRow: View {
         .accessibilityLabel("Reorder")
     }
 
+    /// The text to show when this row is not being edited. An emptied task stays blank while its row
+    /// fades out. A space rather than nothing keeps the line's height, which the checkbox is
+    /// aligned on.
+    private var savedText: String { model.emptiedID == task.id ? " " : task.text }
+
+    /// The text of this row's field. The model has one draft for the whole list, and a field stays
+    /// on screen for a moment after editing has moved to another row. Bound directly to the draft,
+    /// it would show the other task's text while fading out.
+    private var editText: Binding<String> {
+        Binding {
+            model.editingID == task.id ? model.editDraft : savedText
+        } set: { text in
+            // A field that is leaving must not change the other row's draft either.
+            guard model.editingID == task.id else { return }
+            model.editDraft = text
+        }
+    }
+
     /// The task's text, or a field in its place while editing.
     @ViewBuilder private var text: some View {
         if model.editingID == task.id {
-            TextField("Task", text: $model.editDraft, axis: .vertical)
+            TextField("Task", text: editText, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(font)
                 .focused($isEditFocused)
@@ -102,11 +120,15 @@ struct TaskRow: View {
                         model.commitEdit()
                     }
                 }
+                .transition(.identity)
         } else {
-            TaskText(text: task.text, font: font, isTicked: isTicked)
+            TaskText(text: savedText, font: font, isTicked: isTicked)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture { model.beginEdit(task) }
+                // Swapped at once. When a task is deleted, the list's animation would otherwise
+                // fade the field and the text over each other, and they can wrap differently.
+                .transition(.identity)
         }
     }
 }

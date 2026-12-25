@@ -19,6 +19,9 @@ final class AppModel {
     var draft = ""
     var editDraft = ""
     private(set) var editingID: UUID?
+    /// The last task deleted by emptying its text. Its row stays visible while it fades out, and
+    /// would show the old text again without this.
+    private(set) var emptiedID: UUID?
     /// Increases each time the input field should take the keyboard focus.
     private(set) var focusRequest = 0
     /// Set when the window opens, from the size of its screen.
@@ -151,6 +154,7 @@ final class AppModel {
         guard let id = editingID else { return }
         editingID = nil
         guard Session.cleaned(editDraft) != nil else {
+            emptiedID = id
             delete(id)
             return
         }
