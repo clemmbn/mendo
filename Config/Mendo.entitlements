@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Mendo.entitlements: lets Mendo load Sparkle. Library validation only accepts code signed by the
+     same team, and an app signed ad hoc has no team, so macOS would refuse Sparkle and Mendo would
+     not start. The rest of the hardened runtime stays on. -->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
+</dict>
+</plist>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Info.plist: the keys that Xcode cannot generate from build settings, all of them for Sparkle,
+     which updates Mendo. Xcode adds the generated keys to these.
+     SUFeedURL is empty unless release.sh sets it, which turns updates off in every other build. -->
+<plist version="1.0">
+<dict>
+	<key>SUFeedURL</key>
+	<string>$(MENDO_FEED_URL)</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SURequireFeedBundleIdentifier</key>
+	<true/>
+</dict>
+</plist>
