@@ -44,6 +44,9 @@ final class ReminderController {
     /// bubble would move from one screen to another.
     static var screen: NSScreen? { NSScreen.screens.first }
 
+    /// Whether the bubble is on screen.
+    var isVisible: Bool { bubble.isVisible }
+
     var isPaused: Bool { pausedUntil.map { $0 > Date() } ?? false }
 
     /// Pauses reminders for an hour, or resumes them.

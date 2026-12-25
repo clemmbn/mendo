@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     let model = AppModel(
         store: TaskStore(fileURL: TaskStore.standardFileURL), backups: BackupController())
+    let updates = UpdateController()
     private var settingsWindow: NSWindow?
     /// Kept alive to keep listening for the signal.
     private var quitSignal: DispatchSourceSignal?
@@ -70,6 +71,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let shortcut = KeyboardShortcuts.getShortcut(for: .toggleMendo)
         Log.app.info("Shortcut key code \(shortcut?.carbonKeyCode ?? -1)")
         startChecks()
+        updates.start()
     }
 
     /// Turns the signal sent by `kill` and `pkill` into a normal quit. By default it ends the app at
@@ -119,12 +121,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Starts a new day if needed, then shows the reminder if it is due.
+    /// Starts a new day if needed, shows the reminder if it is due, and installs a waiting update.
     private func check() {
         model.startNewDayIfNeeded()
         // The timer has its own ticks. This catches up right after the Mac wakes.
         timerController.tick()
         reminders.check()
+        updates.installIfIdle(updateContext)
+    }
+
+    /// What Mendo is doing now, to decide whether a restart would lose or interrupt anything.
+    private var updateContext: UpdatePolicy.Context {
+        .init(
+            isAutomatic: updates.isAutomatic, isWindowOpen: mainPanel.isOpen,
+            isSettingsOpen: settingsWindow?.isVisible ?? false, hasTimer: model.timer != nil,
+            areRemindersPaused: reminders.isPaused, isReminderVisible: reminders.isVisible,
+            hasPendingTicks: model.pendingTicks.count > 0)
     }
 
     /// Keeps the menu bar and the end-of-timer bubble up to date with the model.
