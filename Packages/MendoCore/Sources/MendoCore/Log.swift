@@ -12,4 +12,5 @@ public enum Log {
     public static let storage = Logger(subsystem: subsystem, category: "storage")
     public static let reminder = Logger(subsystem: subsystem, category: "reminder")
     public static let timer = Logger(subsystem: subsystem, category: "timer")
+    public static let update = Logger(subsystem: subsystem, category: "update")
 }
