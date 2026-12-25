@@ -1,8 +1,12 @@
 A small checklist for what you are doing right now, in the macOS menu bar.
 
-## What's new in 0.3.0
+## What's new in 0.4.0
 
-- You can hide the task's text in reminders, to keep it private while you share your screen. Turn on **Hide task text in reminders** in Settings.
+- **A timer for your current task.** Click the timer icon next to it, then type how long or pick a duration. The time left shows in the menu bar and in reminders. When time is up, finish the task, restart or add a few minutes.
+- **Pomodoro breaks, if you want them.** Turn on breaks to be offered 5, 10 or 15 minutes when time is up. Reminders stay silent during a break.
+- The number of open tasks now shows inside the menu bar icon, so it takes less room.
+- Reminders stay for 7 seconds instead of 10, and close 3 seconds after you tick the task.
+- Fixed: a task's text no longer flashes when you start editing it, and a deleted task no longer shows another task's text while it fades out.
 
 ## Install
 
