@@ -77,7 +77,7 @@ Accepted limitation: the bubble does not follow Focus modes and may be visible w
 
 ## Menu bar and settings
 
-- The menu bar shows an icon and the number of open tasks, or only the icon at zero.
+- The menu bar icon shows the number of open tasks inside the logo, or the empty logo at zero. Above 99, the number goes next to the icon.
 - Right-clicking the icon offers: Pause reminders for 1 hour (or Resume reminders), Settings, Quit.
 - Settings contains only:
   - Global shortcut, ⌃⌥M by default, using the key that types M on the current keyboard layout

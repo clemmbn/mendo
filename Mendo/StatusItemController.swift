@@ -15,27 +15,45 @@ final class StatusItemController: NSObject {
 
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let actions: Actions
+    /// The count inside the icon now, or nil if there is none.
+    private var shownCount: Int?
 
     /// - Parameter actions: callbacks for clicks and menu items.
     init(actions: Actions) {
         self.actions = actions
         super.init()
         guard let button = item.button else { return }
-        // Marked as a template in the asset catalog, so macOS colors it to suit the menu bar.
-        let icon = NSImage(named: "MenuBarIcon")
-        // With no image and no open task, the item would be invisible and Mendo out of reach.
-        if icon == nil { Log.app.error("Menu bar icon missing, using a system symbol") }
-        button.image = icon ?? NSImage(systemSymbolName: "square", accessibilityDescription: nil)
-        button.image?.accessibilityDescription = "Mendo"
+        showIcon(count: nil)
         button.imagePosition = .imageLeading
         button.target = self
         button.action = #selector(clicked)
         button.sendAction(on: [.leftMouseUp, .rightMouseUp])
     }
 
-    /// Shows the number of open tasks, or only the icon at zero.
+    /// Shows the number of open tasks inside the icon, or the empty icon at zero.
     /// - Parameter count: open tasks.
-    func update(count: Int) { item.button?.title = count == 0 ? "" : " \(count)" }
+    func update(count: Int) {
+        let countInside = CountIcon.range.contains(count) ? count : nil
+        if countInside != shownCount { showIcon(count: countInside) }
+        // A count too long for the icon goes next to it.
+        item.button?.title = count > CountIcon.range.upperBound ? " \(count)" : ""
+    }
+
+    /// Changes the icon to match the number of open tasks.
+    /// - Parameter count: the number to draw inside the icon, or nil for none.
+    private func showIcon(count: Int?) {
+        // Marked as a template in the asset catalog, so macOS colors it to suit the menu bar.
+        let icon = NSImage(named: "MenuBarIcon")
+        // With no image and no open task, the item would be invisible and Mendo out of reach.
+        if icon == nil { Log.app.error("Menu bar icon missing, using a system symbol") }
+        let logo = icon ?? NSImage(systemSymbolName: "square", accessibilityDescription: nil)
+        let image = count.flatMap { count in logo.map { CountIcon.image(count: count, logo: $0) } } ?? logo
+        // VoiceOver cannot read a number that is part of an image.
+        image?.accessibilityDescription = count.map { "Mendo, open tasks: \($0)" } ?? "Mendo"
+        item.button?.image = image
+        shownCount = count
+        Log.app.debug("Icon count inside: \(count ?? 0)")
+    }
 
     /// Whether a point is on the icon.
     /// - Parameter point: position on screen, from the bottom left.
