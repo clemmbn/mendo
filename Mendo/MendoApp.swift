@@ -13,7 +13,7 @@ struct MendoApp: App {
     var body: some Scene {
         // Also gives the app a standard main menu, without which copy, paste and undo
         // would not work in text fields.
-        Settings { SettingsView(model: appDelegate.model) }
+        Settings { SettingsView(model: appDelegate.model, updates: appDelegate.updates) }
     }
 }
 
@@ -184,7 +184,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// when the app has no Dock icon.
     private func openSettings() {
         if settingsWindow == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(model: model)))
+            let settings = SettingsView(model: model, updates: updates)
+            let window = NSWindow(contentViewController: NSHostingController(rootView: settings))
             window.title = "Mendo Settings"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false

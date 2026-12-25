@@ -1,6 +1,6 @@
 // SettingsView.swift
 // Purpose: the settings: global shortcut, launch at login, reminder interval and privacy, backup
-// folder.
+// folder, updates.
 import AppKit
 import KeyboardShortcuts
 import MendoCore
@@ -8,6 +8,7 @@ import SwiftUI
 
 struct SettingsView: View {
     let model: AppModel
+    @Bindable var updates: UpdateController
     @AppStorage(Preferences.reminderMinutesKey) private var reminderMinutes =
         ReminderPolicy.defaultInterval
     @AppStorage(Preferences.hidesReminderTextKey) private var hidesReminderText = false
@@ -32,6 +33,14 @@ struct SettingsView: View {
                 backupFolder
             } footer: {
                 backupNote
+            }
+            Section {
+                version
+            } footer: {
+                if updates.isAvailable {
+                    Text("Mendo connects to GitHub to look for updates. It sends nothing about your tasks.")
+                        .foregroundStyle(.secondary)
+                }
             }
         }
         .formStyle(.grouped)
@@ -60,6 +69,21 @@ struct SettingsView: View {
             .onChange(of: hidesReminderText) { _, isOn in
                 Log.reminder.info("Hide task text: \(isOn)")
             }
+    }
+
+    /// The current version, and how it is updated. Copies built from the code only show the version.
+    @ViewBuilder private var version: some View {
+        if updates.isAvailable {
+            Toggle("Update automatically", isOn: $updates.isAutomatic)
+        }
+        LabeledContent("Version") {
+            HStack {
+                Text(UpdateController.version)
+                if updates.isAvailable {
+                    Button(updates.isReady ? "Restart to Update" : "Check Now", action: updates.checkNow)
+                }
+            }
+        }
     }
 
     /// The chosen folder, with buttons to change it or turn backups off.
