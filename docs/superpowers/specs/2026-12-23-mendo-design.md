@@ -71,8 +71,9 @@ Built for one user. It may later be published on GitHub under the MIT license.
 - The interval restarts whenever the bubble is shown or the main window closes.
 - It is skipped when the window is open, the list is empty, reminders are paused, the screen is locked, or there has been no input for 5 minutes.
 - Interval choices: 5, 10, 15, 30 or 60 minutes, or off.
+- A setting hides the task text, for people who share their screen. The bubble then shows a general message and no checkbox. Clicking it still opens the main window.
 
-Accepted limitation: the bubble does not follow Focus modes and may be visible while sharing the screen. The user can pause it first.
+Accepted limitation: the bubble does not follow Focus modes and may be visible while sharing the screen. The user can pause it first, or hide the task text. Excluding the window from capture with `NSWindow.sharingType` was rejected: since macOS 15, apps that use ScreenCaptureKit can still capture it.
 
 ## Menu bar and settings
 
@@ -81,6 +82,7 @@ Accepted limitation: the bubble does not follow Focus modes and may be visible w
 - Settings contains only:
   - Global shortcut, ⌃⌥M by default, using the key that types M on the current keyboard layout
   - Reminder interval, 15 minutes by default
+  - Hide task text in reminders, off by default, with a note that explains why it exists
   - Launch at login, on by default
   - Backup folder, off by default
 - There is no Dock icon.

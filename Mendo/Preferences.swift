@@ -1,5 +1,6 @@
 // Preferences.swift
-// Purpose: the user settings: global shortcut, reminder interval, launch at login, backup folder.
+// Purpose: the user settings: global shortcut, reminder interval and privacy, launch at login,
+// backup folder.
 import Carbon.HIToolbox
 import Foundation
 import KeyboardShortcuts
@@ -52,6 +53,7 @@ enum KeyboardLayout {
 
 enum Preferences {
     static let reminderMinutesKey = "reminderMinutes"
+    static let hidesReminderTextKey = "hidesReminderText"
     static let launchAtLoginKey = "launchAtLogin"
     private static let backupFolderKey = "backupFolder"
 
@@ -59,12 +61,15 @@ enum Preferences {
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             reminderMinutesKey: ReminderPolicy.defaultInterval,
+            hidesReminderTextKey: false,
             launchAtLoginKey: true,
         ])
     }
 
     /// Minutes between reminders. 0 means off.
     static var reminderMinutes: Int { UserDefaults.standard.integer(forKey: reminderMinutesKey) }
+    /// Whether the reminder bubble leaves out the task's text.
+    static var hidesReminderText: Bool { UserDefaults.standard.bool(forKey: hidesReminderTextKey) }
     static var launchAtLogin: Bool { UserDefaults.standard.bool(forKey: launchAtLoginKey) }
 
     /// Where backups are saved. Nil means off, the default.

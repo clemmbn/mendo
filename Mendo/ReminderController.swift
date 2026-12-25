@@ -91,9 +91,10 @@ final class ReminderController {
             Log.reminder.error("Not shown: no screen")
             return
         }
+        let hidesText = Preferences.hidesReminderText
         let panel = FloatingPanel(acceptsKeyboard: false)
         let view = BubbleView(
-            model: model, task: task,
+            model: model, task: task, hidesText: hidesText,
             onOpen: { [weak self] in
                 self?.hide()
                 self?.onOpen()
@@ -109,7 +110,7 @@ final class ReminderController {
         self.panel = panel
         lastReset = Date()
         scheduleHide()
-        Log.reminder.info("Shown for \(task.id, privacy: .public)")
+        Log.reminder.info("Shown for \(task.id, privacy: .public), text hidden: \(hidesText)")
     }
 
     /// Brings the bubble into the top right corner, where macOS shows its own notifications. The

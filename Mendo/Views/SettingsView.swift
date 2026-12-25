@@ -1,5 +1,6 @@
 // SettingsView.swift
-// Purpose: the settings: global shortcut, reminder interval, launch at login, backup folder.
+// Purpose: the settings: global shortcut, launch at login, reminder interval and privacy, backup
+// folder.
 import AppKit
 import KeyboardShortcuts
 import MendoCore
@@ -9,12 +10,23 @@ struct SettingsView: View {
     let model: AppModel
     @AppStorage(Preferences.reminderMinutesKey) private var reminderMinutes =
         ReminderPolicy.defaultInterval
+    @AppStorage(Preferences.hidesReminderTextKey) private var hidesReminderText = false
     @AppStorage(Preferences.launchAtLoginKey) private var launchAtLogin = true
 
     var body: some View {
         Form {
             Section {
                 general
+            }
+            Section {
+                reminders
+            } footer: {
+                // Says why, because the reason is not obvious from the name of the setting.
+                Text(
+                    "Reminders can appear while you share your screen. Hide the text to keep your "
+                        + "tasks private. Click a reminder to see the task in Mendo."
+                )
+                .foregroundStyle(.secondary)
             }
             Section {
                 backupFolder
@@ -30,16 +42,24 @@ struct SettingsView: View {
         .fixedSize()
     }
 
-    /// Shortcut, reminders and launch at login.
+    /// Shortcut and launch at login.
     @ViewBuilder private var general: some View {
         KeyboardShortcuts.Recorder("Open or close Mendo", name: .toggleMendo)
+        Toggle("Launch at login", isOn: $launchAtLogin)
+            .onChange(of: launchAtLogin) { _, isOn in LaunchAtLogin.apply(isOn) }
+    }
+
+    /// How often reminders appear, and whether they show the task.
+    @ViewBuilder private var reminders: some View {
         Picker("Remind me", selection: $reminderMinutes) {
             ForEach(ReminderPolicy.intervalChoices, id: \.self) { minutes in
                 Text(minutes == 0 ? "Never" : "Every \(minutes) minutes").tag(minutes)
             }
         }
-        Toggle("Launch at login", isOn: $launchAtLogin)
-            .onChange(of: launchAtLogin) { _, isOn in LaunchAtLogin.apply(isOn) }
+        Toggle("Hide task text in reminders", isOn: $hidesReminderText)
+            .onChange(of: hidesReminderText) { _, isOn in
+                Log.reminder.info("Hide task text: \(isOn)")
+            }
     }
 
     /// The chosen folder, with buttons to change it or turn backups off.
