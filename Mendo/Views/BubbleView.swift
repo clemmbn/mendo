@@ -15,6 +15,8 @@ struct BubbleView: View {
     let onOpen: () -> Void
     let onDismiss: () -> Void
     let onHover: (Bool) -> Void
+    /// Called when the task is ticked, or the tick undone.
+    let onTick: (Bool) -> Void
 
     /// Shared by the text and the checkbox, which is centered on it.
     private static let fontSize: CGFloat = 17
@@ -37,6 +39,7 @@ struct BubbleView: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onOpen)
         .onHover(perform: onHover)
+        .onChange(of: isTicked) { _, isTicked in onTick(isTicked) }
         .background { PanelBackground() }
         .fixedSize(horizontal: false, vertical: true)
     }

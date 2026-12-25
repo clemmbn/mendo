@@ -8,6 +8,8 @@ import MendoCore
 final class ReminderController {
     /// How long the bubble stays, in seconds.
     private static let displayTime: TimeInterval = 7
+    /// How long the bubble stays once its task is ticked, in seconds. Long enough to undo the tick.
+    private static let tickedDisplayTime: TimeInterval = 3
     private static let pauseLength: TimeInterval = 60 * 60
 
     private let model: AppModel
@@ -20,6 +22,9 @@ final class ReminderController {
     private var lastDecision: ReminderPolicy.Decision?
     private var panel: FloatingPanel?
     private var hideTask: Task<Void, Never>?
+    /// Whether the pointer is on the bubble, and whether its task is ticked. Both decide when it hides.
+    private var isHovered = false
+    private var isTicked = false
 
     /// - Parameters:
     ///   - model: shared state.
@@ -101,12 +106,21 @@ final class ReminderController {
             },
             onDismiss: { [weak self] in self?.hide() },
             onHover: { [weak self] isHovering in
-                if isHovering { self?.hideTask?.cancel() } else { self?.scheduleHide() }
+                guard let self else { return }
+                isHovered = isHovering
+                // A ticked bubble is already closing, and the pointer must not delay it.
+                if !isTicked { scheduleHide() }
+            },
+            onTick: { [weak self] isTicked in
+                self?.isTicked = isTicked
+                self?.scheduleHide()
             })
         let host = FirstClickHostingView(rootView: view)
         let size = host.fittingSize
         panel.fill(with: host)
         slideIn(panel, size: size, on: screen)
+        isHovered = false
+        isTicked = false
         self.panel = panel
         lastReset = Date()
         scheduleHide()
@@ -140,11 +154,16 @@ final class ReminderController {
         }
     }
 
-    /// Hides the bubble after the display time, replacing any earlier schedule.
+    /// Hides the bubble after the display time, replacing any earlier schedule. The pointer keeps an
+    /// open task's bubble visible. A ticked one closes anyway: the pointer is still there from the
+    /// click, and there is nothing left to do.
     private func scheduleHide() {
         hideTask?.cancel()
+        if isHovered && !isTicked { return }
+        let delay = isTicked ? Self.tickedDisplayTime : Self.displayTime
+        Log.reminder.info("Hiding in \(delay) s, ticked: \(self.isTicked)")
         hideTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(Self.displayTime))
+            try? await Task.sleep(for: .seconds(delay))
             guard !Task.isCancelled else { return }
             self?.hide()
         }
