@@ -114,6 +114,7 @@ A countdown for the current task, with optional Pomodoro breaks. Added on 2026-1
   - Hide task text in reminders, off by default, with a note that explains why it exists
   - Launch at login, on by default
   - Backup folder, off by default
+  - Update automatically, on by default, with the version (see [automatic updates](2026-12-25-automatic-updates-design.md))
 - There is no Dock icon.
 
 ## Architecture
@@ -128,7 +129,7 @@ Native Swift app for macOS 14 or later: SwiftUI views inside AppKit panels. `Men
 | Menu bar item and panels | Icon, count, main window, reminder bubble | AppKit |
 | Views | List, history, bubble, settings | SwiftUI |
 
-The only external dependency is [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), for the global shortcut and the control that changes it.
+The external dependencies are [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts), for the global shortcut and the control that changes it, and [Sparkle](https://sparkle-project.org), for updates.
 
 ### Data
 
@@ -138,7 +139,7 @@ Tasks are stored in `~/Library/Application Support/Mendo/tasks.json`:
 - an ordered list of open tasks: id, text, creation date
 - history entries: id, text, creation date, day, and state (finished or unfinished)
 
-Settings are stored in UserDefaults. Every change is saved at once with an atomic write, so a crash cannot leave a half-written file. Nothing leaves the Mac, unless the user chooses a synced backup folder.
+Settings are stored in UserDefaults. Every change is saved at once with an atomic write, so a crash cannot leave a half-written file. Tasks never leave the Mac, unless the user chooses a synced backup folder.
 
 ### Backups
 

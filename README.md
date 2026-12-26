@@ -17,7 +17,8 @@
 - **A timer for your current task.** Type how long or pick a duration, with or without Pomodoro breaks. The time left shows in the menu bar and in reminders. When time is up, finish the task, take a break or add a few minutes.
 - **A clean start every day.** At 4:00 am, unfinished tasks move to the history. Uncheck one to bring it back.
 - **Backups where you want them.** Choose a folder in Settings, such as iCloud Drive. Mendo keeps one copy per day, for 30 days.
-- **Private.** No account and no network access. Your tasks stay in one file on your Mac, plus the backups if you turn them on.
+- **Up to date by itself.** Mendo installs new versions when you're not using it. You can turn that off.
+- **Private.** No account. Your tasks stay in one file on your Mac, plus the backups if you turn them on. Mendo only connects to GitHub, to look for updates.
 
 ## Install
 
@@ -27,12 +28,12 @@ You need a Mac with Apple silicon and macOS 14 or later.
 2. Drag Mendo onto the Applications folder.
 3. Open Mendo from Applications.
 
-Mendo then launches at login, which you can turn off in Settings.
+Mendo then launches at login and updates itself. You can turn off both in Settings.
 
 > [!NOTE]
 > **The first time, macOS says it can't verify Mendo. This is expected.** Mendo is free and isn't registered with Apple's paid developer program, so Apple hasn't checked the download. macOS shows this message for any such app. It doesn't mean that it found a problem.
 >
-> To open Mendo, click **Done** in the message, then go to **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway**. You only do this once for each version you download.
+> To open Mendo, click **Done** in the message, then go to **System Settings > Privacy & Security**, scroll down to **Security** and click **Open Anyway**. You only do this once: Mendo then updates itself.
 
 ### Build it yourself
 
@@ -44,7 +45,7 @@ cd mendo
 ./scripts/install.sh
 ```
 
-This builds Mendo, copies it to your Applications folder and opens it.
+This builds Mendo, copies it to your Applications folder and opens it. A copy you build yourself doesn't update itself: run `git pull` and `./scripts/install.sh` again.
 
 ## Use
 
@@ -74,7 +75,7 @@ If Mendo could not read its task file, it starts with an empty list and keeps th
 ```sh
 ./scripts/check.sh   # tests, build and lint
 ./scripts/run.sh     # build and open a debug copy
-./scripts/release.sh # build the .dmg for a GitHub release (needs uv)
+./scripts/release.sh # build the .dmg and the update feed for a GitHub release (needs uv)
 log stream --predicate 'subsystem == "dev.mendo"' --level debug
 ```
 
@@ -82,7 +83,21 @@ The app is SwiftUI inside AppKit panels. Its rules live in a separate package, `
 
 Tasks are saved in `~/Library/Application Support/Mendo/tasks.json`.
 
-Mendo uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus.
+### Release an update
+
+Raise both the version and the build number in Xcode, update `docs/release-notes.md`, then run `./scripts/release.sh`. Installed copies compare build numbers, so the script stops if yours is not higher than the published one.
+
+Updates are signed with a private key kept in the maintainer's Keychain. **If it is lost, installed copies can't update anymore**, and everyone has to download Mendo again. To copy it to a file, then store that file in a password manager and delete it:
+
+```sh
+build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys --account mendo -x mendo-update-key.txt
+```
+
+To restore it on another Mac, use `-f` instead of `-x`.
+
+### Credits
+
+Mendo uses [KeyboardShortcuts](https://github.com/sindresorhus/KeyboardShortcuts) by Sindre Sorhus, and [Sparkle](https://sparkle-project.org) for updates.
 
 ## License
 

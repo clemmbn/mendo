@@ -1,7 +1,7 @@
 # Automatic updates: design spec
 
 Date: 2026-12-25
-Status: design approved, spec awaiting review
+Status: built, first released in 0.5.0
 Linear: CLE-359
 
 ## Purpose
@@ -101,7 +101,7 @@ Automated, on `UpdatePolicy`: each reason to wait, and installing when there is 
 
 By hand, before building the feature: done on 2026-12-25, see below.
 
-By hand, before the first release, with Mendo itself:
+By hand, before the first release, with Mendo itself: done on 2026-12-26, see below.
 
 - an update of a copy downloaded from GitHub and opened with **Open Anyway**
 - launch at login after an update, by logging out and back in
@@ -121,7 +121,24 @@ Two throwaway apps, signed ad hoc with the hardened runtime like Mendo, updated 
 | Feed signed with another key | Refused, current version kept. |
 | Library validation left on | The app does not start: macOS refuses to load Sparkle. |
 
-Not covered: the test apps were copied into place, so they never had the quarantine flag of a real download.
+Not covered: the test apps were copied into place, so they never had the quarantine flag of a real download. The second test covers it.
+
+### Results of the second test
+
+Mendo itself, on 2026-12-26: 0.5.0 (build 5) downloaded in a browser from a GitHub prerelease, then updated to 0.5.1 (build 6) from a feed in the same prerelease.
+
+| Check | Result |
+|---|---|
+| Download opened with **Open Anyway** | Works. The update was found, downloaded and verified within 2 seconds of the start. |
+| Timer running or window open | The update waits, and the log gives the reason. |
+| Timer stopped and windows closed | Mendo restarts by itself as 0.5.1, within a second of the decision. |
+| Installed app | Same files as the published 0.5.1, valid signature, no quarantine flag. |
+| Tasks | All kept. |
+| Log out and back in | Mendo opens by itself, still 0.5.1. |
+
+Sparkle logged two messages that had no effect here: a "stale" bookmark for the download, and a warning that alerts from a background app can go unnoticed. The second would matter only if an update could not install silently.
+
+Not covered: **Restart to Update** with a real update, and the message **Check Now** shows when a check fails.
 
 ## Out of scope
 

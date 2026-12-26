@@ -913,7 +913,7 @@ git commit -m "build: sign updates and create their feed" -m "Co-Authored-By: Cl
 
 Needs the maintainer: it publishes a test release, opens a downloaded app and logs out. **Ask before publishing and before deleting the test release.** A prerelease is public but never "latest", so nobody is offered it.
 
-- [ ] **Build an old and a new version that read a test feed**
+- [x] **Build an old and a new version that read a test feed**
 
 ````bash
 export FEED_URL=https://github.com/clemmbn/mendo/releases/download/update-test/appcast.xml
@@ -926,37 +926,39 @@ cp build/release/publish/* build/update-test/
 unset FEED_URL DOWNLOAD_URL
 ````
 
-- [ ] **Publish them as a prerelease**, once the maintainer agrees
+- [x] **Publish them as a prerelease**, once the maintainer agrees
 
 ````bash
-gh release create update-test build/update-test/* --prerelease --title "Update test, do not install" --notes "Temporary files for testing automatic updates."
+gh release create update-test build/update-test/Mendo-0.5.0.dmg build/update-test/Mendo-0.5.1.dmg build/update-test/appcast.xml --prerelease --title "Update test, do not install" --notes "Temporary files for testing automatic updates."
 ````
 
-- [ ] **Protect the tasks, and forget the last check** so that Mendo looks for an update at once
+- [x] **Protect the tasks, and forget the last check** so that Mendo looks for an update at once
 
 ````bash
 ./scripts/quit.sh
-cp ~/Library/Application\ Support/Mendo/tasks.json build/update-test/tasks-backup.json
+# Never in build/update-test: that folder is published, and tasks are private.
+mkdir -p ~/Library/Application\ Support/Mendo\ Backups
+cp ~/Library/Application\ Support/Mendo/tasks.json ~/Library/Application\ Support/Mendo\ Backups/before-update-test.json
 defaults delete dev.mendo.Mendo SULastCheckTime
 ````
 
 The last command reports an error if Mendo never checked before. That is fine.
 
-- [ ] **Watch the log** in another terminal
+- [x] **Watch the log** in another terminal
 
 ````bash
 log stream --predicate 'subsystem == "dev.mendo" AND category == "update"' --level info
 ````
 
-- [ ] **Install the old version like a user:** download `Mendo-0.5.0.dmg` from the test release in a browser, drag it to Applications, open it and click **Open Anyway**. Start a timer at once.
+- [x] **Install the old version like a user:** download `Mendo-0.5.0.dmg` from the test release in a browser, drag it to Applications, open it and click **Open Anyway**. Start a timer at once.
 
 Expected in the log: started, found build 6, downloaded, ready to install, then `Decision: timer`.
 
-- [ ] **Stop the timer and close Mendo's windows**
+- [x] **Stop the timer and close Mendo's windows**
 
 Expected within 15 seconds: `Decision: install`, then Mendo restarts by itself. Settings shows 0.5.1 and the tasks are all there. macOS shows no message and asks for no permission.
 
-- [ ] **Log out and back in**
+- [x] **Log out and back in**
 
 Expected: Mendo opens by itself, still 0.5.1.
 
@@ -967,7 +969,7 @@ gh release delete update-test --cleanup-tag
 ./scripts/install.sh
 ````
 
-- [ ] **Record the results** in the spec's "Results" section and on CLE-359. If a check failed, stop and re-plan before Task 8.
+- [x] **Record the results** in the spec's "Results" section and on CLE-359. If a check failed, stop and re-plan before Task 8.
 
 ---
 
