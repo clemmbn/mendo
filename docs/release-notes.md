@@ -1,12 +1,10 @@
 A small checklist for what you are doing right now, in the macOS menu bar.
 
-## What's new in 0.4.0
+## What's new in 0.5.0
 
-- **A timer for your current task.** Click the timer icon next to it, then type how long or pick a duration. The time left shows in the menu bar and in reminders. When time is up, finish the task, restart or add a few minutes.
-- **Pomodoro breaks, if you want them.** Turn on breaks to be offered 5, 10 or 15 minutes when time is up. Reminders stay silent during a break.
-- The number of open tasks now shows inside the menu bar icon, so it takes less room.
-- Reminders stay for 7 seconds instead of 10, and close 3 seconds after you tick the task.
-- Fixed: a task's text no longer flashes when you start editing it, and a deleted task no longer shows another task's text while it fades out.
+- **Mendo now updates itself.** It looks for a new version once a day and installs it when you're not using it: no open window, no timer and no paused reminders. To turn this off, open Settings.
+- **This is the last update to install by hand.** Download it below as before.
+- Mendo now connects to GitHub to look for updates. It sends nothing about your tasks.
 
 ## Install
 
@@ -26,6 +24,6 @@ To open Mendo:
 2. Open **System Settings > Privacy & Security** and scroll down to **Security**.
 3. Next to the line about Mendo, click **Open Anyway**, then confirm.
 
-You only do this once for each version you download. Mendo then opens in the menu bar, at the top of the screen, not in the Dock.
+You only do this once, because Mendo then updates itself. It opens in the menu bar, at the top of the screen, not in the Dock.
 
-Mendo has no account and no network access, and all its code is public in this repository. If you'd rather not bypass the message, you can [build it yourself](https://github.com/clemmbn/mendo#build-it-yourself).
+Mendo has no account, only connects to GitHub to look for updates, and all its code is public in this repository. If you'd rather not bypass the message, you can [build it yourself](https://github.com/clemmbn/mendo#build-it-yourself).
