@@ -6,7 +6,7 @@
     <img src="https://img.shields.io/badge/macOS-14%2B-black" alt="macOS 14 or later">
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
   </p>
-  <img src="docs/images/screenshot.png" width="820" alt="Mendo's task list, with the current task on top, next to its history of finished tasks">
+  <img src="docs/images/screenshot.png" width="820" alt="Mendo's task list, with the current task and its time left on top, next to the history of finished tasks">
 </div>
 
 ## Features
@@ -14,11 +14,24 @@
 - **One current task.** The top task stands out from the rest. Drag the six dots to reorder.
 - **Always one shortcut away.** Press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>M</kbd> in any app, even in full screen. Click anywhere else to close it.
 - **Gentle reminders.** Your current task slides into the corner of your main screen every 15 minutes. Change how often, or turn it off. If you share your screen, you can hide the task's text.
-- **A timer for your current task.** Type how long or pick a duration, with or without Pomodoro breaks. The time left shows in the menu bar and in reminders. When time is up, finish the task, take a break or add a few minutes.
+- **A Pomodoro timer for your current task.** Pick how long to focus, with or without breaks. The time left shows in the menu bar. [See how it works](#focus-with-the-timer).
 - **A clean start every day.** At 4:00 am, unfinished tasks move to the history. Uncheck one to bring it back.
 - **Backups where you want them.** Choose a folder in Settings, such as iCloud Drive. Mendo keeps one copy per day, for 30 days.
 - **Up to date by itself.** Mendo installs new versions when you're not using it. You can turn that off.
 - **Private.** No account. Your tasks stay in one file on your Mac, plus the backups if you turn them on. Mendo only connects to GitHub, to look for updates.
+
+## Focus with the timer
+
+<div align="center">
+  <img src="docs/images/timer.png" width="820" alt="The timer page with a 25-minute focus and 5-minute breaks, a reminder showing the time left, and the choices offered when time is up">
+</div>
+
+1. **Pick a duration.** Click the timer icon next to your current task. Choose 5, 15, 25, 45 or 60 minutes, or type any length up to 180.
+2. **Turn on breaks if you want them.** They last 5, 10 or 15 minutes. Mendo remembers your choices. Then click **Start**.
+3. **Focus.** The time left shows next to the task, in the menu bar and in reminders.
+4. **Choose what's next.** When time is up, Mendo plays a sound and asks: finish the task, start the break, restart or add a few minutes. Nothing starts by itself.
+
+Reminders stay silent during breaks. The timer keeps counting while your Mac sleeps, but quitting Mendo stops it.
 
 ## Install
 
@@ -57,6 +70,7 @@ This builds Mendo, copies it to your Applications folder and opens it. A copy yo
 | Delete a task | Empty its text, or right-click it |
 | Finish a task | Click its checkbox |
 | Start a timer | Click the timer icon next to the current task |
+| Take breaks | Turn on **Breaks** before you start the timer |
 | Pause or stop the timer | Click the time left next to the task, or right-click the menu bar icon |
 | See finished tasks | Click the box icon at the top right |
 | Pause reminders or open Settings | Right-click the menu bar icon |
