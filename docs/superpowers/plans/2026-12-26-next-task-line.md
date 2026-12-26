@@ -8,7 +8,9 @@
 
 **Tech stack:** Swift, SwiftUI in AppKit panels, macOS 14 or later.
 
-**Spec:** [2026-12-26-next-task-line-design.md](../specs/2026-12-26-next-task-line-design.md). **Linear:** no issue yet, see below.
+**Spec:** [2026-12-26-next-task-line-design.md](../specs/2026-12-26-next-task-line-design.md). **Linear:** CLE-360.
+
+> **Changed while building it (2026-12-26):** the line is larger, and both bubbles now animate their height. The diffs in Task 1 are the first version: the spec and the code are up to date. Task 2 was run on an isolated copy of the app, with its own tasks and settings, because the tools could not control the installed one.
 
 ## Before starting
 

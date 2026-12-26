@@ -40,14 +40,22 @@ final class BubblePresenter {
         }
     }
 
-    /// Follows the content's height, keeping the top edge in place.
-    /// - Parameter height: the content's new height.
+    /// Follows the content's height, keeping the top edge in place. Called on every frame while the
+    /// height is animating.
+    /// - Parameter height: the height the bubble must have now.
     func resize(to height: CGFloat) {
-        // The first measure is the height the bubble was shown with.
-        guard let panel, height > 0, abs(height - restingFrame.height) > 0.5 else { return }
+        // Whole points, as macOS does with windows. Otherwise a tiny difference between the first
+        // measure and the height the bubble was shown with would interrupt the slide.
+        let height = height.rounded()
+        guard let panel, height > 0, height != restingFrame.height.rounded() else { return }
         restingFrame.origin.y = restingFrame.maxY - height
         restingFrame.size.height = height
-        panel.setFrame(restingFrame, display: true)
+        // Through the animator, to replace the slide if it is still running. It would otherwise end by
+        // putting the first height back.
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0
+            panel.animator().setFrame(restingFrame, display: true)
+        }
         panel.invalidateShadow()
     }
 

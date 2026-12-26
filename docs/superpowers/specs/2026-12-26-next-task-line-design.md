@@ -2,7 +2,7 @@
 
 Date: 2026-12-26
 Status: approved, not built
-Linear: no issue yet
+Linear: CLE-360
 
 ## Purpose
 
@@ -30,10 +30,10 @@ Current task                 ✕
 | Task text is hidden in Settings | Never shown, because that bubble has no checkbox |
 
 - The line appears at the moment of the tick, without waiting for the 1-second delay.
-- It is smaller than the task, in the secondary color, and starts where the task's text starts.
+- It is a little smaller than the task (15 points instead of 17) and starts where the task's text starts. "Next:" is in the secondary color, the task itself in the primary one.
 - It stays on one line. Long text is cut with "…".
 - It has no checkbox. Clicking it opens the main window, like the rest of the bubble.
-- The bubble grows downward to make room. Its top edge does not move.
+- The bubble grows downward to make room, over about a third of a second, while the line fades in and comes down from the task. Undoing the tick plays this backward. The top edge does not move.
 - It still closes 3 seconds after the tick, even under the pointer.
 - There is no new setting.
 
@@ -54,10 +54,13 @@ Add the line to the existing bubble. Rejected:
 
 | Unit | Change |
 |---|---|
-| `BubbleView` | Shows the line when its task is ticked, otherwise the timer row if a timer is active. Reports its height. |
+| `BubbleView` | Shows the line when its task is ticked, otherwise the timer row if a timer is active. |
+| `bubbleLayout` | Reports the bubble's height on every frame while it animates, as the main window does. The end-of-timer bubble uses it too, so it now shrinks smoothly. |
+| `HeightReporter` | Moves from `MainView` to `Components`, to be shared. |
 | `ReminderController` | Passes the height to `BubblePresenter.resize(to:)`, as `TimerController` already does. Logs which line was shown. |
+| `BubblePresenter` | `resize(to:)` replaces the slide if it is still running. The slide would otherwise end by putting the first height back. |
 
-`AppModel.currentTask` already skips ticked tasks, so it is the next task as soon as the tick happens. `MendoCore`, `AppModel` and `BubblePresenter` do not change.
+`AppModel.currentTask` already skips ticked tasks, so it is the next task as soon as the tick happens. `MendoCore` and `AppModel` do not change.
 
 The bubble was sized once, when it appeared, so the timer row turned invisible instead of leaving when the timer stopped. As the bubble now follows its content, the row can simply be removed. The comments that explain the fixed size need updating too.
 

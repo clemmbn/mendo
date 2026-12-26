@@ -97,7 +97,7 @@ final class ReminderController {
         }
         let hidesText = Preferences.hidesReminderText
         let view = BubbleView(
-            model: model, task: task, hidesText: hidesText, timer: model.timer,
+            model: model, task: task, hidesText: hidesText,
             onOpen: { [weak self] in
                 self?.hide()
                 self?.onOpen()
@@ -111,14 +111,26 @@ final class ReminderController {
             },
             onTick: { [weak self] isTicked in
                 self?.isTicked = isTicked
+                // Without the task's text there is no line, see `BubbleView`.
+                if isTicked, !hidesText { self?.logNextTask() }
                 self?.scheduleHide()
-            })
+            },
+            onHeightChange: { [weak self] in self?.bubble.resize(to: $0) })
         isHovered = false
         isTicked = false
         bubble.show(view, on: screen)
         lastReset = Date()
         scheduleHide()
         Log.reminder.info("Shown for \(task.id, privacy: .public), text hidden: \(hidesText)")
+    }
+
+    /// Logs what the bubble says comes next, without the task's text.
+    private func logNextTask() {
+        guard let next = model.currentTask else {
+            Log.reminder.info("Ticked, showing all done")
+            return
+        }
+        Log.reminder.info("Ticked, showing next \(next.id, privacy: .public)")
     }
 
     /// Hides the bubble after the display time, replacing any earlier schedule. The pointer keeps an

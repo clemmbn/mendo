@@ -11,7 +11,8 @@ struct TimerBubbleView: View {
     /// Leaves out the task, for people who share their screen. See `BubbleView`.
     let hidesText: Bool
     let onOpen: () -> Void
-    /// Reports the content's height, which changes once the task is done.
+    /// Reports the height the bubble must have, on every frame while it is changing, once the task is
+    /// done.
     let onHeightChange: (CGFloat) -> Void
     /// Last known timer, so that the content does not vanish while the bubble fades out.
     @State private var lastTimer: FocusTimer?
@@ -30,8 +31,7 @@ struct TimerBubbleView: View {
             // Only the state this bubble is about, not the countdown that follows it.
             if let timer, timer.status == .timeUp { lastTimer = timer }
         }
-        .bubbleLayout()
-        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: onHeightChange)
+        .bubbleLayout(onHeightChange: onHeightChange)
         .onTapGesture(perform: onOpen)
     }
 

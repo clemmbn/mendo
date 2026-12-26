@@ -1,6 +1,7 @@
 // BubbleView.swift
 // Purpose: the reminder bubble's content: the current task, its checkbox, the time left if a timer is
-// active, and a close button. Or, if the user hides task text, a general message instead of the task.
+// active, and a close button. Once the task is ticked, what comes next. Or, if the user hides task
+// text, a general message instead of the task.
 // Also holds the parts shared with the end-of-timer bubble.
 import MendoCore
 import SwiftUI
@@ -11,16 +12,26 @@ struct BubbleView: View {
     let task: TaskItem
     /// Leaves out the task's text, for people who share their screen. Hiding the window from screen
     /// sharing instead (`NSWindow.sharingType`) is not reliable since macOS 15, so the text must not
-    /// be drawn at all. Fixed when the bubble appears, because the panel is sized for its content.
+    /// be drawn at all. Fixed when the bubble appears, so a change in Settings waits for the next one.
     let hidesText: Bool
-    /// The timer when the bubble appeared, if any. Decides whether its row is there, for the same
-    /// reason. The row then follows the model, for example when the timer is paused.
-    let timer: FocusTimer?
     let onOpen: () -> Void
     let onDismiss: () -> Void
     let onHover: (Bool) -> Void
     /// Called when the task is ticked, or the tick undone.
     let onTick: (Bool) -> Void
+    /// Reports the height the bubble must have, on every frame while it is changing: when the task is
+    /// ticked, or the timer stops.
+    let onHeightChange: (CGFloat) -> Void
+
+    /// What is below the task. Its own type, so that any change from one to another is animated.
+    private enum Detail { case none, next, timer }
+
+    private var detail: Detail {
+        // In place of the timer, which stops with its task. If the tick is undone in time, the timer
+        // is still running and its row comes back.
+        if model.isTicked(task.id), !hidesText { return .next }
+        return model.timer == nil ? .none : .timer
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -32,9 +43,17 @@ struct BubbleView: View {
             } else {
                 BubbleTask(model: model, task: task)
             }
-            if let timer { timerRow(model.timer ?? timer) }
+            if detail == .next {
+                // Comes down from the ticked task, while the bubble grows to make room.
+                NextTaskLine(next: model.currentTask)
+                    .transition(.opacity.combined(with: .offset(y: -6)))
+            } else if let timer = model.timer {
+                timerRow(timer).transition(.opacity)
+            }
         }
-        .bubbleLayout()
+        // On the stack, which stays: on the rows themselves, it would not animate their coming and going.
+        .animation(Motion.list, value: detail)
+        .bubbleLayout(onHeightChange: onHeightChange)
         .onTapGesture(perform: onOpen)
         .onHover(perform: onHover)
         .onChange(of: model.isTicked(task.id)) { _, isTicked in onTick(isTicked) }
@@ -54,8 +73,6 @@ struct BubbleView: View {
         .padding(.leading, hidesText ? 3 : BubbleTask.textInset)
         .padding(.trailing, 6)
         .padding(.top, 4)
-        // The timer was stopped while the bubble was visible.
-        .opacity(model.timer == nil ? 0 : 1)
     }
 }
 
@@ -112,6 +129,28 @@ struct BubbleTask: View {
     }
 }
 
+/// What comes after a ticked task, in a bubble. Only text: a checkbox here would invite the user to
+/// tick a task they have not started.
+private struct NextTaskLine: View {
+    /// The task that is now the current one, or nil if none is left.
+    let next: TaskItem?
+
+    var body: some View {
+        text
+            // Between the header and the task: it matters more than the first, but the task that was
+            // just ticked stays the subject of the bubble.
+            .font(.system(size: 15, weight: .medium))
+            .lineLimit(1)
+            .padding(.leading, BubbleTask.textInset)
+    }
+
+    /// The label is quieter than the task, which is what the user looks for.
+    private var text: Text {
+        guard let next else { return Text("All done") }
+        return Text("Next: ").foregroundStyle(.secondary) + Text(next.text)
+    }
+}
+
 /// A message in place of the task, in the same size.
 struct BubbleTitle: View {
     let text: String
@@ -125,15 +164,41 @@ struct BubbleTitle: View {
 }
 
 extension View {
-    /// Gives a bubble's content its margins, width and background.
-    func bubbleLayout() -> some View {
-        padding(.leading, 14)
+    /// Gives a bubble's content its margins, width and background, and makes the bubble follow its
+    /// height smoothly.
+    /// - Parameter onHeightChange: receives the height the bubble must have, on every frame while it
+    ///   is changing.
+    func bubbleLayout(onHeightChange: @escaping (CGFloat) -> Void) -> some View {
+        modifier(BubbleLayout(onHeightChange: onHeightChange))
+    }
+}
+
+/// See `bubbleLayout`. Works like the main window, see `MainView`.
+private struct BubbleLayout: ViewModifier {
+    let onHeightChange: (CGFloat) -> Void
+    /// The content's height, animated when it changes. 0 until the first measure.
+    @State private var height: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, 14)
             .padding(.trailing, 12)
             .padding(.top, 10)
             .padding(.bottom, 16)
             .frame(width: 380)
-            .contentShape(Rectangle())
-            .background { PanelBackground() }
             .fixedSize(horizontal: false, vertical: true)
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.height
+            } action: { newHeight in
+                // The bubble already appears at its first height.
+                withAnimation(height > 0 ? Motion.list : nil) { height = newHeight }
+            }
+            .modifier(HeightReporter(height: height, report: onHeightChange))
+            // While growing, the content is taller than the bubble. It overflows at the bottom, so
+            // that the task does not move.
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
+            // Fills the bubble rather than the content, so its rounded corners follow the edge.
+            .background { PanelBackground() }
+            .contentShape(Rectangle())
     }
 }
