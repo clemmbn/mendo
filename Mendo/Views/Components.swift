@@ -7,8 +7,25 @@ import SwiftUI
 enum Motion {
     /// Ticking: the box fills, the check is drawn and the line crosses the text.
     static let tick = Animation.easeInOut(duration: 0.35)
-    /// Rows and the window's height, when tasks come, go or move.
+    /// Rows, and the height of the window and the bubbles, when their content changes.
     static let list = Animation.smooth(duration: 0.35)
+}
+
+/// Reports each step of an animated height. Measuring the view is not enough: SwiftUI only gives
+/// the final height, so the window or bubble would jump there while its content is still moving.
+struct HeightReporter: ViewModifier, Animatable {
+    var height: CGFloat
+    let report: (CGFloat) -> Void
+
+    /// Set by SwiftUI to every value between the old and the new height.
+    var animatableData: CGFloat {
+        get { height }
+        set { height = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.onChange(of: height, initial: true) { _, height in report(height) }
+    }
 }
 
 /// Rounded square checkbox, in the Mac's accent color.

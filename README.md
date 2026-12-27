@@ -13,7 +13,7 @@
 
 - **One current task.** The top task stands out from the rest. Drag the six dots to reorder.
 - **Always one shortcut away.** Press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>M</kbd> in any app, even in full screen. Click anywhere else to close it.
-- **Gentle reminders.** Your current task slides into the corner of your main screen every 15 minutes. Change how often, or turn it off. If you share your screen, you can hide the task's text.
+- **Gentle reminders.** Your current task slides into the corner of your main screen every 15 minutes. Tick it there to see the next one. Change how often, or turn it off. If you share your screen, you can hide the task's text.
 - **A Pomodoro timer for your current task.** Pick how long to focus, with or without breaks. The time left shows in the menu bar. [See how it works](#focus-with-the-timer).
 - **A clean start every day.** At 4:00 am, unfinished tasks move to the history. Uncheck one to bring it back.
 - **Backups where you want them.** Choose a folder in Settings, such as iCloud Drive. Mendo keeps one copy per day, for 30 days.

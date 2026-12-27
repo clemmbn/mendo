@@ -92,20 +92,3 @@ struct MainView: View {
         .padding(.bottom, 10)
     }
 }
-
-/// Reports each step of an animated height. Measuring the view is not enough: SwiftUI only gives
-/// the final height, so the window would jump there while the rows are still moving.
-private struct HeightReporter: ViewModifier, Animatable {
-    var height: CGFloat
-    let report: (CGFloat) -> Void
-
-    /// Set by SwiftUI to every value between the old and the new height.
-    var animatableData: CGFloat {
-        get { height }
-        set { height = newValue }
-    }
-
-    func body(content: Content) -> some View {
-        content.onChange(of: height, initial: true) { _, height in report(height) }
-    }
-}
