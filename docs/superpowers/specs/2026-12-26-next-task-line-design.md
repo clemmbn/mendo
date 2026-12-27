@@ -1,7 +1,7 @@
 # Next task in the reminder: design spec
 
 Date: 2026-12-26
-Status: built, not released
+Status: built, first released in 0.6.0
 Linear: CLE-360
 
 ## Purpose

@@ -1,10 +1,12 @@
 A small checklist for what you are doing right now, in the macOS menu bar.
 
-## What's new in 0.5.0
+## What's new in 0.6.0
 
-- **Mendo now updates itself.** It looks for a new version once a day and installs it when you're not using it: no open window, no timer and no paused reminders. To turn this off, open Settings.
-- **This is the last update to install by hand.** Download it below as before.
-- Mendo now connects to GitHub to look for updates. It sends nothing about your tasks.
+- **See what's next without opening the list.** When you tick a task in the reminder, it now shows the next one.
+- Reminders now change size smoothly.
+- Fixed: a reminder could be cut off if you ticked its task while it was sliding in.
+
+Mendo 0.5.0 updates itself to this version. If you have an earlier one, download it below.
 
 ## Install
 
